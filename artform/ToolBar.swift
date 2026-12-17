@@ -38,6 +38,25 @@ enum DrawTool {
     case brush, bucket, pattern, eraser
 }
 
+enum EraserSize: String, CaseIterable {
+    case small, medium, large
+    var label: String { rawValue.capitalized }
+    var width: CGFloat {
+        switch self {
+        case .small:  return 8
+        case .medium: return 16
+        case .large:  return 28
+        }
+    }
+    var icon: String {
+        switch self {
+        case .small:  return "circle.fill"
+        case .medium: return "circle.inset.filled"
+        case .large:  return "largecircle.fill.circle"
+        }
+    }
+}
+
 struct FloatingToolbar: View {
     @Binding var activeTool: DrawTool
     @Binding var brushStroke: BrushStroke
@@ -47,13 +66,15 @@ struct FloatingToolbar: View {
     var onUndo: () -> Void
     var onRedo: () -> Void
     @Binding var selectedColor: Color
+    var onEraserSizeChange: ((CGFloat) -> Void)? = nil
 
     @State private var isExpanded: Bool = true
     @State private var openMenu: OpenMenu? = nil
     @State private var selectedTheme: ColorTheme = .classic
+    @State private var eraserSize: EraserSize = .medium
 
     enum OpenMenu: Equatable {
-        case brush, pattern, palette
+        case brush, pattern, palette, eraser
     }
 
     private let toolbarHeight: CGFloat = 64
@@ -105,6 +126,25 @@ struct FloatingToolbar: View {
                     .transition(menuTransition)
                 }
 
+                if openMenu == .eraser {
+                    VerticalMenu(
+                        items: EraserSize.allCases.map {
+                            MenuItem(id: $0.rawValue, label: $0.label, icon: $0.icon, isSelected: eraserSize == $0)
+                        },
+                        onSelect: { id in
+                            if let size = EraserSize.allCases.first(where: { $0.rawValue == id }) {
+                                eraserSize = size
+                                activeTool = .eraser
+                                onEraserSizeChange?(size.width)
+                            }
+                            openMenu = nil
+                        },
+                        onDismiss: { openMenu = nil }
+                    )
+                    .offset(x: 132, y: -toolbarHeight)
+                    .transition(menuTransition)
+                }
+
                 if openMenu == .palette {
                     PalettePanel(
                         selectedColor: $selectedColor,
@@ -141,9 +181,14 @@ struct FloatingToolbar: View {
             }
 
             ToolbarButton(icon: "eraser", label: "Eraser", isSelected: activeTool == .eraser) {
-                activeTool = .eraser; openMenu = nil
+                if activeTool == .eraser {
+                    openMenu = openMenu == .eraser ? nil : .eraser
+                } else {
+                    activeTool = .eraser
+                    openMenu = nil
+                }
             } onLongPress: {
-                activeTool = .eraser; openMenu = nil
+                openMenu = openMenu == .eraser ? nil : .eraser
             }
 
             pillDivider

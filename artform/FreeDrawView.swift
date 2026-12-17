@@ -135,7 +135,8 @@ struct FreeDrawView: View {
                     canRedo: .constant(store.canRedo),
                     onUndo: { store.undo() },
                     onRedo: { store.redo() },
-                    selectedColor: $selectedColor
+                    selectedColor: $selectedColor,
+                    onEraserSizeChange: { store.config.eraserWidth = $0 }
                 )
                 .padding(.bottom, 84)
                 .padding(.horizontal, 16)

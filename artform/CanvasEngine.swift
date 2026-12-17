@@ -13,6 +13,7 @@ struct CanvasEngine {
         var wavyStroke: Bool = false
         var strokeColor: UIColor = .black
         var strokeWidth: CGFloat = 3.2
+        var eraserWidth: CGFloat = 16.0
         var doubleStrokeOffset: CGFloat = 4.0
         var stabilizerOn: Bool = true
         var symmetryOn: Bool = true
@@ -132,6 +133,11 @@ struct CanvasEngine {
         guard points.count >= 2 else { return }
         pushUndoSnapshot()
         let pts = processed(points: points, canvasSize: canvasSize)
+        if config.activeTool == .eraser {
+            inkLayer = eraseStroke(on: inkLayer, points: pts, size: canvasSize)
+            fillLayer = eraseStroke(on: fillLayer, points: pts, size: canvasSize)
+            return
+        }
         switch (config.doubleStrokeOn, config.wavyStroke) {
         case (false, false): inkLayer = drawSingleStroke(on: inkLayer, points: pts, size: canvasSize)
         case (false, true):  inkLayer = drawSingleWavyStroke(on: inkLayer, points: pts, size: canvasSize)
@@ -151,6 +157,21 @@ struct CanvasEngine {
             pts = refineFolkShape(pts)
         }
         return pts
+    }
+
+    private func eraseStroke(on base: UIImage?, points: [CGPoint], size: CGSize) -> UIImage? {
+        guard let base else { return nil }
+        return render(size: size) { ctx in
+            base.draw(in: CGRect(origin: .zero, size: size))
+            ctx.setBlendMode(.clear)
+            ctx.setLineWidth(config.eraserWidth)
+            ctx.setLineCap(.round)
+            ctx.setLineJoin(.round)
+            ctx.beginPath()
+            ctx.move(to: points[0])
+            points.dropFirst().forEach { ctx.addLine(to: $0) }
+            ctx.strokePath()
+        }
     }
 
     private func drawSingleStroke(on base: UIImage?, points: [CGPoint], size: CGSize) -> UIImage? {

@@ -303,7 +303,8 @@ struct DrawScreen: View {
                 canRedo: Binding(get: { canRedo }, set: { _ in }),
                 onUndo: { store.undo() },
                 onRedo: { store.redo() },
-                selectedColor: $selectedColor
+                selectedColor: $selectedColor,
+                onEraserSizeChange: { store.config.eraserWidth = $0 }
             )
             .padding(.top, 12)
             .padding(.horizontal, 16)
