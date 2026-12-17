@@ -51,6 +51,35 @@ enum MTheme {
         MFonts.make(family: family, size: size, weight: weight)
     }
 
+    private static let resolvedFrauncesFamily: String? = {
+        UIFont.familyNames.first { $0.localizedCaseInsensitiveContains("fraunces") }
+    }()
+
+    static func fraunces(size: CGFloat, weight: Font.Weight = .regular, italic: Bool = false) -> Font {
+        let wght: Double = {
+            switch weight {
+            case .black, .heavy: return 900
+            case .bold: return 700
+            case .semibold: return 600
+            case .medium: return 500
+            default: return 400
+            }
+        }()
+        if let family = resolvedFrauncesFamily,
+           let baseName = UIFont.fontNames(forFamilyName: family).first(where: {
+               italic ? $0.localizedCaseInsensitiveContains("italic") : !$0.localizedCaseInsensitiveContains("italic")
+           }) ?? UIFont.fontNames(forFamilyName: family).first {
+            let desc = UIFontDescriptor(fontAttributes: [
+                .name: baseName,
+                UIFontDescriptor.AttributeName(rawValue: kCTFontVariationAttribute as String): [
+                    0x77676874: wght
+                ]
+            ])
+            return Font(UIFont(descriptor: desc, size: size))
+        }
+        return .system(size: size, weight: weight, design: .serif)
+    }
+
     static let heading: Font = MFonts.make(family: .sourceSerif, size: 22, weight: .semibold)
     static let body: Font = MFonts.make(family: .sfPro, size: 15, weight: .regular)
 }
@@ -63,7 +92,7 @@ enum MFonts {
     ) -> Font {
         switch family {
         case .sourceSerif:
-            return .custom(sourceSerifName(for: weight), size: size)
+            return MTheme.fraunces(size: size, weight: weight)
         case .sfPro:
             return .system(size: size, weight: weight, design: .default)
         }

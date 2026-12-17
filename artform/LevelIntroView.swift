@@ -31,8 +31,7 @@ struct LevelIntroView: View {
                     Spacer()
 
                     Text(level.title)
-                        .font(.custom("Fraunces", size: 16))
-                        .fontWeight(.semibold)
+                        .font(MTheme.fraunces(size: 16, weight: .semibold))
                         .foregroundColor(Color(hex: "#72200A"))
                         .frame(width: 106, height: 44)
                         .background(
@@ -64,8 +63,7 @@ struct LevelIntroView: View {
 
                 VStack(spacing: 8) {
                     Text(level.motifTitle)
-                        .font(.custom("Fraunces", size: 24))
-                        .fontWeight(.semibold)
+                        .font(MTheme.fraunces(size: 24, weight: .semibold))
                         .foregroundColor(Color(hex: "#262626"))
                     Text(level.description)
                         .font(.custom("Fraunces", size: 16))
@@ -99,8 +97,7 @@ struct LevelIntroView: View {
                             .font(.custom("Fraunces", size: 10))
                             .foregroundColor(Color(hex: "#665C4B"))
                         Text(level.estimatedTime)
-                            .font(.custom("Fraunces", size: 14))
-                            .fontWeight(.semibold)
+                            .font(MTheme.fraunces(size: 14, weight: .semibold))
                             .foregroundColor(Color(hex: "#72200A"))
                     }
                     .frame(maxWidth: .infinity)
@@ -114,8 +111,7 @@ struct LevelIntroView: View {
                             .font(.custom("Fraunces", size: 10))
                             .foregroundColor(Color(hex: "#665C4B"))
                         Text(level.motifType)
-                            .font(.custom("Fraunces", size: 14))
-                            .fontWeight(.semibold)
+                            .font(MTheme.fraunces(size: 14, weight: .semibold))
                             .foregroundColor(Color(hex: "#72200A"))
                     }
                     .frame(maxWidth: .infinity)
@@ -131,8 +127,7 @@ struct LevelIntroView: View {
                         .environmentObject(app)
                 } label: {
                     Text("START LEVEL")
-                        .font(.custom("Fraunces", size: 14))
-                        .fontWeight(.bold)
+                        .font(MTheme.fraunces(size: 14, weight: .bold))
                         .tracking(1)
                         .foregroundColor(.white)
                         .frame(maxWidth: .infinity)

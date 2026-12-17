@@ -48,8 +48,7 @@ struct RoadmapView: View {
     private var headerBar: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Journey")
-                .font(.custom("Fraunces", size: 32))
-                .fontWeight(.bold)
+                .font(MTheme.fraunces(size: 32, weight: .bold))
                 .foregroundColor(.black)
 
             HStack {
@@ -230,8 +229,7 @@ struct JourneyNode: View {
                         .environmentObject(app)
                 } label: {
                     Text("Start")
-                        .font(.custom("Fraunces", size: 16))
-                        .fontWeight(.semibold)
+                        .font(MTheme.fraunces(size: 16, weight: .semibold))
                         .tracking(0.5)
                         .foregroundColor(Color(hex: "#F9F6F0"))
                         .frame(width: 81, height: 38)

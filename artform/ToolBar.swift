@@ -72,6 +72,7 @@ struct FloatingToolbar: View {
     @State private var openMenu: OpenMenu? = nil
     @State private var selectedTheme: ColorTheme = .classic
     @State private var eraserSize: EraserSize = .medium
+    @Namespace private var toolNamespace
 
     enum OpenMenu: Equatable {
         case brush, pattern, palette, eraser
@@ -162,25 +163,25 @@ struct FloatingToolbar: View {
 
     private var expandedPill: some View {
         HStack(spacing: 2) {
-            ToolbarButton(icon: "paintbrush.pointed", label: "Brush", isSelected: activeTool == .brush) {
+            ToolbarButton(icon: "paintbrush.pointed", label: "Brush", isSelected: activeTool == .brush, namespace: toolNamespace) {
                 activeTool = .brush; openMenu = nil
             } onLongPress: {
                 openMenu = openMenu == .brush ? nil : .brush
             }
 
-            ToolbarButton(icon: "drop.fill", label: "Bucket", isSelected: activeTool == .bucket) {
+            ToolbarButton(icon: "drop.fill", label: "Bucket", isSelected: activeTool == .bucket, namespace: toolNamespace) {
                 activeTool = .bucket; openMenu = nil
             } onLongPress: {
                 activeTool = .bucket; openMenu = nil
             }
 
-            ToolbarButton(icon: "paintbrush", label: "Pattern", isSelected: activeTool == .pattern) {
+            ToolbarButton(icon: "paintbrush", label: "Pattern", isSelected: activeTool == .pattern, namespace: toolNamespace) {
                 activeTool = .pattern; openMenu = nil
             } onLongPress: {
                 openMenu = openMenu == .pattern ? nil : .pattern
             }
 
-            ToolbarButton(icon: "eraser", label: "Eraser", isSelected: activeTool == .eraser) {
+            ToolbarButton(icon: "eraser", label: "Eraser", isSelected: activeTool == .eraser, namespace: toolNamespace) {
                 if activeTool == .eraser {
                     openMenu = openMenu == .eraser ? nil : .eraser
                 } else {
@@ -468,6 +469,7 @@ struct ToolbarButton: View {
     let label: String
     let isSelected: Bool
     var isDisabled: Bool = false
+    var namespace: Namespace.ID? = nil
     let action: () -> Void
     let onLongPress: () -> Void
 
@@ -479,14 +481,18 @@ struct ToolbarButton: View {
                 .font(.system(size: 17, weight: .medium))
                 .foregroundColor(isDisabled ? MTheme.ink.opacity(0.22) : isSelected ? MTheme.accent : MTheme.ink)
                 .frame(width: 40, height: 40)
-                .background(
-                    RoundedRectangle(cornerRadius: 9)
-                        .fill(isSelected ? MTheme.selectedFill : Color.clear)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 9)
-                                .strokeBorder(isSelected ? MTheme.border : Color.clear, lineWidth: 1)
-                        )
-                )
+                .background {
+                    if isSelected {
+                        let box = RoundedRectangle(cornerRadius: 9)
+                            .fill(MTheme.selectedFill)
+                            .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(MTheme.border, lineWidth: 1))
+                        if let ns = namespace {
+                            box.matchedGeometryEffect(id: "activeTool", in: ns)
+                        } else {
+                            box
+                        }
+                    }
+                }
                 .contentShape(Rectangle())
                 .gesture(
                     LongPressGesture(minimumDuration: 0.4)

@@ -109,8 +109,7 @@ struct DrawScreen: View {
             Spacer()
             PressableButton(isPressed: $completePressed, action: { handleComplete() }) {
                 Text("Complete")
-                    .font(.custom("Fraunces", size: 16))
-                    .fontWeight(.semibold)
+                    .font(MTheme.fraunces(size: 16, weight: .semibold))
                     .foregroundColor(Color(hex: "#F9F6F0"))
                     .frame(width: 106, height: 44)
                     .background(
@@ -407,14 +406,12 @@ struct LevelCompleteSheet: View {
 
             VStack(spacing: 20) {
                 Text("Completed")
-                    .font(.custom("Fraunces", size: 37))
-                    .fontWeight(.bold)
+                    .font(MTheme.fraunces(size: 37, weight: .bold))
                     .foregroundColor(Color(hex: "#C15023"))
 
                 VStack(spacing: 8) {
                     Text("Level \(levelId)")
-                        .font(.custom("Fraunces", size: 24))
-                        .fontWeight(.bold)
+                        .font(MTheme.fraunces(size: 24, weight: .bold))
                         .foregroundColor(Color(hex: "#72200A"))
                     Text(LevelData.level(levelId).motifTitle)
                         .font(.custom("Fraunces", size: 22))
@@ -455,8 +452,7 @@ struct LevelCompleteSheet: View {
 
                 Button(action: onDismiss) {
                     Text("NEXT LEVEL")
-                        .font(.custom("Fraunces", size: 14))
-                        .fontWeight(.bold)
+                        .font(MTheme.fraunces(size: 14, weight: .bold))
                         .tracking(1)
                         .foregroundColor(.white)
                         .frame(maxWidth: .infinity)

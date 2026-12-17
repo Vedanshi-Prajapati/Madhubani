@@ -58,8 +58,7 @@ struct FreeDrawView: View {
             VStack(spacing: 12) {
                 HStack {
                     Text("Create")
-                        .font(.custom("Fraunces", size: 32))
-                        .fontWeight(.bold)
+                        .font(MTheme.fraunces(size: 32, weight: .bold))
                     Spacer()
 
                     Button {
@@ -79,8 +78,7 @@ struct FreeDrawView: View {
                         }
                     } label: {
                         Text("Save")
-                            .font(.custom("Fraunces", size: 16))
-                            .fontWeight(.semibold)
+                            .font(MTheme.fraunces(size: 16, weight: .semibold))
                             .foregroundColor(Color(hex: "#F9F6F0"))
                             .padding(.horizontal, 20)
                             .padding(.vertical, 10)
@@ -177,7 +175,7 @@ struct FreeDrawView: View {
     }
 
     private var zoomHUD: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: 12) {
             Button {
                 let next = max(transform.scale - 0.25, 0.75)
                 withAnimation(.spring(response: 0.25, dampingFraction: 0.8)) { transform.setScale(next) }
@@ -186,14 +184,14 @@ struct FreeDrawView: View {
                 Image(systemName: "minus")
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundColor(MTheme.ink)
-                    .frame(width: 36, height: 36)
+                    .frame(width: 28, height: 28)
             }
             .buttonStyle(.plain)
 
-            Text(String(format: "%.1f×", transform.scale))
-                .font(.system(size: 15, weight: .medium, design: .monospaced))
-                .foregroundColor(MTheme.ink.opacity(0.8))
-                .frame(minWidth: 48)
+            Text(String(format: "%.1f", transform.scale))
+                .font(.custom("Fraunces", size: 20))
+                .foregroundColor(Color(hex: "#1A1009"))
+                .frame(minWidth: 36)
                 .onTapGesture {
                     withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) { transform.resetToIdentity() }
                     zoomScale = 1.0
@@ -207,17 +205,27 @@ struct FreeDrawView: View {
                 Image(systemName: "plus")
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundColor(MTheme.ink)
-                    .frame(width: 36, height: 36)
+                    .frame(width: 28, height: 28)
             }
             .buttonStyle(.plain)
+
+            Slider(value: Binding(
+                get: { transform.scale },
+                set: { newVal in
+                    transform.setScale(newVal)
+                    zoomScale = newVal
+                }
+            ), in: 0.75...3.0)
+            .tint(MTheme.accent)
+            .frame(width: 140)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 4)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 8)
         .background(
             Capsule()
-                .fill(.ultraThinMaterial)
-                .overlay(Capsule().strokeBorder(MTheme.border.opacity(0.35), lineWidth: 0.5))
-                .shadow(color: MTheme.ink.opacity(0.08), radius: 4, x: 0, y: 2)
+                .fill(Color(hex: "#FFF7E7"))
+                .overlay(Capsule().strokeBorder(Color(hex: "#E4D4BA"), lineWidth: 1))
+                .shadow(color: MTheme.ink.opacity(0.06), radius: 4, x: 0, y: 2)
         )
     }
 

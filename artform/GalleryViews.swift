@@ -18,8 +18,7 @@ struct GalleryView: View {
                         .frame(width: 263, height: 250)
                     VStack(spacing: 12) {
                         Text("Your Canvas is Waiting")
-                            .font(.custom("Fraunces", size: 24))
-                            .fontWeight(.bold)
+                            .font(MTheme.fraunces(size: 24, weight: .bold))
                             .tracking(-0.44)
                             .foregroundColor(Color(hex: "#121212"))
                         Text("Complete a level to hang your first artwork here. Every master began with a single line.")
@@ -55,8 +54,7 @@ struct GalleryView: View {
 
                                 VStack(alignment: .leading, spacing: 6) {
                                     Text(art.title)
-                                        .font(.custom("Fraunces", size: 20))
-                                        .fontWeight(.semibold)
+                                        .font(MTheme.fraunces(size: 20, weight: .semibold))
                                         .foregroundColor(Color(hex: "#171717"))
 
                                     Text(art.createdAt.formatted(date: .abbreviated, time: .shortened))
@@ -96,8 +94,7 @@ struct GalleryView: View {
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Text("Gallery")
-                    .font(.custom("Fraunces", size: 32))
-                    .fontWeight(.bold)
+                    .font(MTheme.fraunces(size: 32, weight: .bold))
             }
         }
     }
@@ -167,8 +164,7 @@ struct ArtworkDetailView: View {
 
                     VStack(spacing: 6) {
                         Text(art.title)
-                            .font(.custom("Fraunces", size: 24))
-                            .fontWeight(.bold)
+                            .font(MTheme.fraunces(size: 24, weight: .bold))
                             .foregroundColor(MTheme.ink)
 
                         Text(art.createdAt.formatted(date: .long, time: .shortened))

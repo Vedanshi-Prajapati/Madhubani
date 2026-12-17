@@ -35,6 +35,7 @@ struct RootFlow: View {
 struct RootTabs: View {
     @EnvironmentObject private var app: AppState
     @State private var selectedTab: Int = 0
+    @Namespace private var tabNamespace
 
     private let tabs: [(title: String, icon: String)] = [
         ("Journey", "map"),
@@ -83,10 +84,13 @@ struct RootTabs: View {
                         .foregroundColor(Color(hex: "#72200A"))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
-                        .background(
-                            Capsule()
-                                .fill(isSelected ? Color(hex: "#EEE4D1") : Color.clear)
-                        )
+                        .background {
+                            if isSelected {
+                                Capsule()
+                                    .fill(Color(hex: "#EEE4D1"))
+                                    .matchedGeometryEffect(id: "activeTab", in: tabNamespace)
+                            }
+                        }
                     }
                     .buttonStyle(.plain)
                 }
@@ -139,12 +143,10 @@ struct OnboardingView: View {
 
                 VStack(spacing: 5) {
                     Text("Welcome to")
-                        .font(.custom("Fraunces", size: 34))
-                        .fontWeight(.bold)
+                        .font(MTheme.fraunces(size: 34, weight: .bold))
                         .foregroundColor(Color(hex: "#171717"))
                     Text("Madhubani")
-                        .font(.custom("Fraunces", size: 36))
-                        .fontWeight(.bold)
+                        .font(MTheme.fraunces(size: 36, weight: .bold))
                         .tracking(-0.53)
                         .foregroundColor(Color(hex: "#C15023"))
                 }
@@ -173,8 +175,7 @@ struct OnboardingView: View {
 
                 Button(action: onDone) {
                     Text("STEP INSIDE")
-                        .font(.custom("Fraunces", size: 14))
-                        .fontWeight(.semibold)
+                        .font(MTheme.fraunces(size: 14, weight: .semibold))
                         .tracking(1)
                         .foregroundColor(.white)
                         .frame(width: 312, height: 56)
