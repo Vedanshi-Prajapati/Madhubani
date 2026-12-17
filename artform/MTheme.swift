@@ -35,7 +35,7 @@ enum MTheme {
     static let paper = Color(hex: "#F5EDD6")
     static let ink = Color(hex: "#1A1009")
     static let border = Color(hex: "#C9A96E")
-    static let accent = Color(hex: "#C0392B")
+    static let accent = Color(hex: "#C15023")
     static let selectedFill = Color(hex: "#F0D9A8")
 
     static let terracotta = Color(hex: "#B5451B")
@@ -70,14 +70,7 @@ enum MFonts {
     }
 
     private static func sourceSerifName(for weight: Font.Weight) -> String {
-        switch weight {
-        case .black: return "SourceSerifPro-Black"
-        case .heavy: return "SourceSerifPro-Black"
-        case .bold: return "SourceSerifPro-Bold"
-        case .semibold: return "SourceSerifPro-Semibold"
-        case .medium: return "SourceSerifPro-Semibold"
-        default: return "SourceSerifPro-Regular"
-        }
+        return "Fraunces"
     }
 }
 

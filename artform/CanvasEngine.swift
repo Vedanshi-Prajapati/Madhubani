@@ -146,7 +146,10 @@ struct CanvasEngine {
             let midX = canvasSize.width / 2
             pts = pts.map { abs($0.x - midX) < 10 ? CGPoint(x: midX, y: $0.y) : $0 }
         }
-        if config.stabilizerOn { pts = lowPassSmooth(pts, alpha: 0.22) }
+        if config.stabilizerOn {
+            pts = lowPassSmooth(pts, alpha: 0.22)
+            pts = refineFolkShape(pts)
+        }
         return pts
     }
 
@@ -246,6 +249,42 @@ struct CanvasEngine {
             out.append(np); prev = np
         }
         return out
+    }
+
+    /// Refines rough closed loops into smooth ellipses/circles and near-straight strokes into crisp lines.
+    private func refineFolkShape(_ points: [CGPoint]) -> [CGPoint] {
+        guard points.count >= 4, let first = points.first, let last = points.last else { return points }
+
+        let xs = points.map(\.x), ys = points.map(\.y)
+        guard let minX = xs.min(), let maxX = xs.max(), let minY = ys.min(), let maxY = ys.max() else { return points }
+        let width = maxX - minX, height = maxY - minY
+        let diag = hypot(width, height)
+        let closeDist = hypot(last.x - first.x, last.y - first.y)
+
+        // Closed loop -> smooth ellipse/circle
+        if points.count >= 12, diag > 20, closeDist < max(24, diag * 0.22) {
+            let cx = (minX + maxX) / 2, cy = (minY + maxY) / 2
+            let rx = width / 2, ry = height / 2
+            let steps = 48
+            return (0...steps).map { i in
+                let angle = CGFloat(i) / CGFloat(steps) * .pi * 2
+                return CGPoint(x: cx + cos(angle) * rx, y: cy + sin(angle) * ry)
+            }
+        }
+
+        // Near-straight line -> crisp line
+        let lineLen = hypot(last.x - first.x, last.y - first.y)
+        if lineLen > 24 {
+            let maxDev = points.map { p -> CGFloat in
+                let num = abs((last.y - first.y) * p.x - (last.x - first.x) * p.y + last.x * first.y - last.y * first.x)
+                return num / lineLen
+            }.max() ?? 0
+            if maxDev < 8 {
+                return [first, last]
+            }
+        }
+
+        return points
     }
 
     private func offsetPolylines(points: [CGPoint], offset: CGFloat) -> ([CGPoint],[CGPoint]) {

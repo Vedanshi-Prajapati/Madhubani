@@ -25,7 +25,6 @@ struct RoadmapView: View {
 
             VStack(spacing: 0) {
                 headerBar
-                Divider().opacity(0.2)
 
                 ScrollView(.vertical, showsIndicators: false) {
                     ScrollViewReader { proxy in
@@ -49,23 +48,24 @@ struct RoadmapView: View {
     private var headerBar: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Journey")
-                .font(.custom("Georgia-Bold", size: 32))
-                .foregroundColor(Color(hex: "#1A1A1A"))
+                .font(.custom("Fraunces", size: 32))
+                .fontWeight(.bold)
+                .foregroundColor(.black)
 
             HStack {
                 Text("PROGRESS")
-                    .font(.custom("Georgia", size: 14)).tracking(2)
-                    .foregroundColor(Color(hex: "#8A7E72"))
+                    .font(.custom("Fraunces", size: 14)).tracking(1.12)
+                    .foregroundColor(Color(hex: "#665C4B"))
                 Spacer()
                 Text("\(Int(Double(app.completedLevels.count) / 15.0 * 100))%")
-                    .font(.custom("Georgia-Bold", size: 14))
-                    .foregroundColor(Color(hex: "#8A7E72"))
+                    .font(.custom("Fraunces", size: 16)).tracking(1.28)
+                    .foregroundColor(Color(hex: "#665C4B"))
             }
 
             GeometryReader { g in
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color(hex: "#DDD5C8")).frame(height: 8)
-                    Capsule().fill(Color(hex: "#C8392B"))
+                    Capsule().fill(Color(hex: "#C15023"))
                         .frame(width: g.size.width * CGFloat(app.completedLevels.count) / 15.0, height: 8)
                 }
             }
@@ -186,7 +186,7 @@ struct JourneyNode: View {
                     .opacity(isUnlocked ? 1.0 : 0.55)
 
                 Text("\(levelId)")
-                    .font(.custom("Georgia-Bold", size: 24))
+                    .font(.custom("Fraunces", size: 24))
                     .foregroundColor(isUnlocked ? Color(hex: "#1A1A1A") : Color(hex: "#9E9990"))
 
                 if isUnlocked {
@@ -226,16 +226,17 @@ struct JourneyNode: View {
 
             if showPlay && isUnlocked {
                 NavigationLink {
-                    DrawScreen(templateImageName: templateName, levelId: levelId)
+                    LevelIntroView(level: LevelData.level(levelId))
                         .environmentObject(app)
                 } label: {
-                    Text("PLAY")
-                        .font(.custom("Georgia-Bold", size: 13))
-                        .tracking(1.5)
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 24).padding(.vertical, 8)
-                        .background(Capsule().fill(Color(hex: "#C8392B")))
-                        .shadow(color: Color(hex: "#C8392B").opacity(0.4), radius: 6, x: 0, y: 3)
+                    Text("Start")
+                        .font(.custom("Fraunces", size: 16))
+                        .fontWeight(.semibold)
+                        .tracking(0.5)
+                        .foregroundColor(Color(hex: "#F9F6F0"))
+                        .frame(width: 81, height: 38)
+                        .background(Capsule().fill(MTheme.accent))
+                        .shadow(color: MTheme.accent.opacity(0.35), radius: 6, x: 0, y: 3)
                 }
                 .transition(.scale(scale: 0.6).combined(with: .opacity))
             }

@@ -32,11 +32,15 @@ final class ProgressStore: ObservableObject {
 
         db.upsertProgress(levelId: levelId + 1) { entity in
             entity.isUnlocked = true
+            entity.isCompleted = entity.isCompleted
         }
     }
 
     func markUnlocked(levelId: Int) {
-        db.upsertProgress(levelId: levelId) { $0.isUnlocked = true }
+        db.upsertProgress(levelId: levelId) { entity in
+            entity.isUnlocked = true
+            entity.isCompleted = entity.isCompleted
+        }
     }
 
     func loadConfig(for levelId: Int) -> PartialConfig {

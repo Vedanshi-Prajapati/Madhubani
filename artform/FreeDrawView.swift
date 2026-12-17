@@ -20,7 +20,7 @@ struct FreeDrawView: View {
             get: {
                 switch tool {
                 case .brush:   return .brush
-                case .eraser:  return .brush
+                case .eraser:  return .eraser
                 case .bucket:  return .bucket
                 case .pattern: return .pattern
                 }
@@ -30,6 +30,7 @@ struct FreeDrawView: View {
                 case .brush:   tool = .brush
                 case .bucket:  tool = .bucket
                 case .pattern: tool = .pattern
+                case .eraser:  tool = .eraser
                 }
             }
         )
@@ -51,11 +52,13 @@ struct FreeDrawView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 24) {
+        ZStack {
+            Image("backg").resizable().ignoresSafeArea()
+            VStack(spacing: 12) {
                 HStack {
                     Text("Create")
-                        .font(.custom("Georgia-Bold", size: 32))
+                        .font(.custom("Fraunces", size: 32))
+                        .fontWeight(.bold)
                     Spacer()
 
                     Button {
@@ -75,11 +78,12 @@ struct FreeDrawView: View {
                         }
                     } label: {
                         Text("Save")
-                            .font(MTheme.font(.sfPro, size: 16, weight: .semibold))
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .background(MTheme.paper)
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                            .font(.custom("Fraunces", size: 16))
+                            .fontWeight(.semibold)
+                            .foregroundColor(Color(hex: "#F9F6F0"))
+                            .padding(.horizontal, 20)
+                            .padding(.vertical, 10)
+                            .background(Capsule().fill(MTheme.accent))
                     }
                 }
                 .padding(.horizontal, 16)
@@ -133,6 +137,7 @@ struct FreeDrawView: View {
                     onRedo: { store.redo() },
                     selectedColor: $selectedColor
                 )
+                .padding(.bottom, 84)
                 .padding(.horizontal, 16)
                 .padding(.bottom, 16)
             }

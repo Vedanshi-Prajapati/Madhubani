@@ -34,28 +34,72 @@ struct RootFlow: View {
 
 struct RootTabs: View {
     @EnvironmentObject private var app: AppState
+    @State private var selectedTab: Int = 0
+
+    private let tabs: [(title: String, icon: String)] = [
+        ("Journey", "map"),
+        ("Gallery", "photo.on.rectangle"),
+        ("Create", "pencil.tip")
+    ]
 
     var body: some View {
-        TabView {
-            NavigationStack {
-                RoadmapView()
-                    .environmentObject(app)
+        ZStack(alignment: .bottom) {
+            Group {
+                switch selectedTab {
+                case 0:
+                    NavigationStack {
+                        RoadmapView()
+                            .environmentObject(app)
+                    }
+                case 1:
+                    NavigationStack {
+                        GalleryView()
+                            .environmentObject(app)
+                    }
+                default:
+                    NavigationStack {
+                        FreeDrawView()
+                            .environmentObject(app)
+                    }
+                }
             }
-            .tabItem { Label("Journey", systemImage: "map") }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            NavigationStack {
-                GalleryView()
-                    .environmentObject(app)
+            HStack(spacing: 4) {
+                ForEach(0..<tabs.count, id: \.self) { index in
+                    let isSelected = selectedTab == index
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            selectedTab = index
+                        }
+                    } label: {
+                        VStack(spacing: 4) {
+                            Image(systemName: tabs[index].icon)
+                                .font(.system(size: 16, weight: isSelected ? .semibold : .regular))
+                            Text(tabs[index].title)
+                                .font(.custom("Fraunces", size: 10))
+                                .fontWeight(isSelected ? .semibold : .regular)
+                        }
+                        .foregroundColor(Color(hex: "#72200A"))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                        .background(
+                            Capsule()
+                                .fill(isSelected ? Color(hex: "#EEE4D1") : Color.clear)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
             }
-            .tabItem { Label("Gallery", systemImage: "photo.on.rectangle") }
-
-            NavigationStack {
-                FreeDrawView()
-                    .environmentObject(app)
-            }
-            .tabItem { Label("Create", systemImage: "pencil.tip") }
+            .padding(4)
+            .frame(width: 296, height: 64)
+            .background(
+                Capsule()
+                    .fill(Color(hex: "#FFF7E7"))
+                    .shadow(color: Color.black.opacity(0.08), radius: 8, x: 0, y: 4)
+            )
+            .padding(.bottom, 12)
         }
-        .tint(Color(hex: "#7A2E24"))
     }
 }
 
@@ -78,46 +122,50 @@ struct OnboardingView: View {
 
                 ZStack {
                     Circle()
-                        .fill(Color.white)
-                        .frame(width: 214, height: 214)
+                        .fill(Color(hex: "#FEF1E1"))
+                        .frame(width: 213, height: 213)
                     Image("logo")
                         .resizable()
                         .scaledToFit()
-                        .frame(width: 190, height: 190)
+                        .frame(width: 180, height: 180)
                 }
                 .clipShape(Circle())
-                .frame(width: 214, height: 214)
-                .overlay(Circle().strokeBorder(Color(hex: "#C8392B"), lineWidth: 3))
+                .frame(width: 213, height: 213)
+                .overlay(Circle().strokeBorder(Color(hex: "#BB623F"), lineWidth: 3))
                 .scaleEffect(logoScale)
                 .opacity(logoOpacity)
 
                 Spacer().frame(height: 52)
 
-                VStack(spacing: 10) {
+                VStack(spacing: 5) {
                     Text("Welcome to")
-                        .font(.custom("Georgia-Bold", size: 30))
-                        .foregroundColor(Color(hex: "#1A1A1A"))
+                        .font(.custom("Fraunces", size: 34))
+                        .fontWeight(.bold)
+                        .foregroundColor(Color(hex: "#171717"))
                     Text("Madhubani")
-                        .font(.custom("Georgia-BoldItalic", size: 34))
-                        .foregroundColor(Color(hex: "#C8392B"))
+                        .font(.custom("Fraunces", size: 36))
+                        .fontWeight(.bold)
+                        .tracking(-0.53)
+                        .foregroundColor(Color(hex: "#C15023"))
                 }
                 .opacity(textOpacity)
 
                 Spacer().frame(height: 18)
 
                 Text("Enter a world where every line is a\nritual and every color is nature.")
-                    .font(.custom("Georgia", size: 18))
-                    .foregroundColor(Color(hex: "#5C5448"))
+                    .font(.custom("Fraunces", size: 20))
+                    .italic()
+                    .foregroundColor(Color(hex: "#525252"))
                     .multilineTextAlignment(.center)
-                    .lineSpacing(5)
+                    .lineSpacing(6)
                     .opacity(textOpacity)
 
                 Spacer().frame(height: 32)
 
-                HStack(spacing: 14) {
-                    Rectangle().fill(Color(hex: "#C8B89A")).frame(width: 56, height: 1)
-                    OnboardingFolkFlower().fill(Color(hex: "#C8392B")).frame(width: 22, height: 22)
-                    Rectangle().fill(Color(hex: "#C8B89A")).frame(width: 56, height: 1)
+                HStack(spacing: 24) {
+                    Rectangle().fill(Color(hex: "#525252").opacity(0.5)).frame(width: 64, height: 1)
+                    OnboardingFolkFlower().fill(Color(hex: "#C15023")).frame(width: 24, height: 24)
+                    Rectangle().fill(Color(hex: "#525252").opacity(0.5)).frame(width: 64, height: 1)
                 }
                 .opacity(textOpacity)
 
@@ -125,17 +173,19 @@ struct OnboardingView: View {
 
                 Button(action: onDone) {
                     Text("STEP INSIDE")
-                        .font(.custom("Georgia", size: 14))
+                        .font(.custom("Fraunces", size: 14))
                         .fontWeight(.semibold)
-                        .tracking(3.5)
+                        .tracking(1)
                         .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 58)
-                        .background(Color(hex: "#2C2B2A"))
+                        .frame(width: 312, height: 56)
+                        .background(Color(hex: "#C15023"))
                         .cornerRadius(8)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8)
+                                .strokeBorder(Color.black.opacity(0.3), lineWidth: 2)
+                        )
                 }
                 .opacity(buttonOpacity)
-                .padding(.horizontal, 32)
                 .padding(.bottom, 44)
             }
         }

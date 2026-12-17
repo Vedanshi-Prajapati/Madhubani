@@ -136,13 +136,13 @@ final class CanvasUIView: UIView {
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard activeTool == .brush, touches.count == 1,
+        guard activeTool == .brush || activeTool == .eraser, touches.count == 1,
               let t = touches.first else { return }
         strokePoints.append(t.location(in: drawContainer))
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard activeTool == .brush, strokePoints.count >= 2 else {
+        guard activeTool == .brush || activeTool == .eraser, strokePoints.count >= 2 else {
             strokePoints.removeAll()
             return
         }

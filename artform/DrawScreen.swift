@@ -31,9 +31,9 @@ struct DrawScreen: View {
     var body: some View {
         ZStack {
             Image("backg").resizable().ignoresSafeArea()
-            VStack(spacing: 24) {
+            VStack(spacing: 12) {
                 topBar
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, 20)
                     .padding(.top, 8)
 
                 drawTabBar
@@ -51,7 +51,7 @@ struct DrawScreen: View {
                 Spacer(minLength: 0)
 
                 bottomArea
-                    .padding(.bottom, 16)
+                    .padding(.bottom, 100)
             }
             if templateExpanded {
                 templateExpandedOverlay
@@ -69,58 +69,55 @@ struct DrawScreen: View {
         }
         .onChange(of: tool) { store.config.activeTool = tool }
         .onChange(of: brushStroke) { applyBrushStroke() }
+        .onChange(of: fillPattern) {
+            switch fillPattern {
+            case .dots: store.config.pattern = .dots
+            case .stripes: store.config.pattern = .stripes
+            case .crosshatch: store.config.pattern = .crosshatch
+            case .waves, .checks: store.config.pattern = .dots
+            }
+        }
         .onChange(of: assistOn) { store.config.stabilizerOn = assistOn }
         .onChange(of: symmetryOn) { store.config.symmetryOn = symmetryOn }
         .onChange(of: selectedColor) { store.config.strokeColor = UIColor(selectedColor) }
-        .sheet(isPresented: $showCompletionSheet) {
+        .fullScreenCover(isPresented: $showCompletionSheet) {
             LevelCompleteSheet(levelId: levelId) {
                 dismiss()
             }
             .environmentObject(app)
-            .presentationDetents([.medium])
-            .presentationCornerRadius(28)
         }
     }
 
     private var topBar: some View {
         HStack(spacing: 12) {
             PressableButton(isPressed: $backPressed, action: { dismiss() }) {
-                HStack(spacing: 6) {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 14, weight: .semibold))
-                    Text("Back")
-                        .font(.custom("Georgia", size: 16))
-                }
-                .foregroundColor(MTheme.ink)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .background(
-                    Capsule()
-                        .fill(MTheme.paper)
-                        .shadow(color: MTheme.ink.opacity(0.1), radius: 4, x: 0, y: 2)
-                        .overlay(Capsule().strokeBorder(MTheme.border.opacity(0.5), lineWidth: 1))
-                )
-                .scaleEffect(backPressed ? 0.94 : 1.0)
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(MTheme.ink)
+                    .frame(width: 44, height: 44)
+                    .background(
+                        Circle()
+                            .fill(Color(hex: "#FFF7E7"))
+                            .shadow(color: MTheme.ink.opacity(0.08), radius: 4, x: 0, y: 2)
+                            .overlay(Circle().strokeBorder(MTheme.border, lineWidth: 1))
+                    )
+                    .scaleEffect(backPressed ? 0.94 : 1.0)
             }
             Spacer()
             templateThumbnail
             Spacer()
             PressableButton(isPressed: $completePressed, action: { handleComplete() }) {
-                HStack(spacing: 6) {
-                    Text("Complete")
-                        .font(.custom("Georgia-Bold", size: 16))
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 12, weight: .bold))
-                }
-                .foregroundColor(MTheme.paper)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .background(
-                    Capsule()
-                        .fill(MTheme.accent)
-                        .shadow(color: MTheme.accent.opacity(0.35), radius: 6, x: 0, y: 3)
-                )
-                .scaleEffect(completePressed ? 0.94 : 1.0)
+                Text("Complete")
+                    .font(.custom("Fraunces", size: 16))
+                    .fontWeight(.semibold)
+                    .foregroundColor(Color(hex: "#F9F6F0"))
+                    .frame(width: 106, height: 44)
+                    .background(
+                        Capsule()
+                            .fill(MTheme.accent)
+                            .shadow(color: MTheme.accent.opacity(0.3), radius: 6, x: 0, y: 3)
+                    )
+                    .scaleEffect(completePressed ? 0.94 : 1.0)
             }
         }
     }
@@ -131,21 +128,18 @@ struct DrawScreen: View {
                 templateExpanded = true
             }
         } label: {
-            ZStack(alignment: .bottomTrailing) {
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(MTheme.paper)
-                    .frame(width: 48, height: 48)
-                    .shadow(color: MTheme.ink.opacity(0.12), radius: 4, x: 0, y: 2)
-                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(MTheme.border, lineWidth: 1))
+            ZStack {
+                Circle()
+                    .fill(Color(hex: "#FFF7E7"))
+                    .frame(width: 44, height: 44)
+                    .shadow(color: MTheme.ink.opacity(0.08), radius: 4, x: 0, y: 2)
+                    .overlay(Circle().strokeBorder(MTheme.border, lineWidth: 1))
                 Image(templateImageName)
                     .resizable()
                     .scaledToFit()
                     .padding(6)
-                    .frame(width: 48, height: 48)
-                Image(systemName: "arrow.up.left.and.arrow.down.right")
-                    .font(.system(size: 8, weight: .semibold))
-                    .foregroundColor(MTheme.ink.opacity(0.4))
-                    .padding(4)
+                    .frame(width: 44, height: 44)
+                    .clipShape(Circle())
             }
         }
         .buttonStyle(.plain)
@@ -174,7 +168,7 @@ struct DrawScreen: View {
                             .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(MTheme.border, lineWidth: 1))
                     )
                 Text("Level \(levelId)")
-                    .font(.custom("Georgia-BoldItalic", size: 16))
+                    .font(.custom("Fraunces", size: 16))
                     .foregroundColor(MTheme.paper.opacity(0.8))
                 Button {
                     withAnimation(.spring(response: 0.28, dampingFraction: 0.78)) {
@@ -194,9 +188,9 @@ struct DrawScreen: View {
 
     private var canvasArea: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 22)
-                .fill(MTheme.paper)
-                .padding(.horizontal, 16)
+            RoundedRectangle(cornerRadius: 12)
+                .fill(Color(hex: "#FBFCF8"))
+                .padding(.horizontal, 20)
                 .shadow(color: MTheme.ink.opacity(0.08), radius: 8, x: 0, y: 2)
             GeometryReader { geo in
                 let rawW = geo.size.width
@@ -210,7 +204,7 @@ struct DrawScreen: View {
                         .resizable()
                         .scaledToFit()
                         .frame(width: side, height: side)
-                        .opacity(0.12)
+                        .opacity(0.20)
                         .scaleEffect(transform.scale)
                         .offset(x: transform.offset.width, y: transform.offset.height)
                     
@@ -228,7 +222,7 @@ struct DrawScreen: View {
     }
 
     private var zoomHUD: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: 12) {
             Button {
                 let next = max(transform.scale - 0.25, 0.75)
                 withAnimation(.spring(response: 0.25, dampingFraction: 0.8)) { transform.setScale(next) }
@@ -237,14 +231,14 @@ struct DrawScreen: View {
                 Image(systemName: "minus")
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundColor(MTheme.ink)
-                    .frame(width: 36, height: 36)
+                    .frame(width: 28, height: 28)
             }
             .buttonStyle(.plain)
 
-            Text(String(format: "%.1f×", transform.scale))
-                .font(.system(size: 15, weight: .medium, design: .monospaced))
-                .foregroundColor(MTheme.ink.opacity(0.8))
-                .frame(minWidth: 48)
+            Text(String(format: "%.1f", transform.scale))
+                .font(.custom("Fraunces", size: 20))
+                .foregroundColor(Color(hex: "#1A1009"))
+                .frame(minWidth: 36)
                 .onTapGesture {
                     withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) { transform.resetToIdentity() }
                     zoomScale = 1.0
@@ -258,17 +252,27 @@ struct DrawScreen: View {
                 Image(systemName: "plus")
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundColor(MTheme.ink)
-                    .frame(width: 36, height: 36)
+                    .frame(width: 28, height: 28)
             }
             .buttonStyle(.plain)
+
+            Slider(value: Binding(
+                get: { transform.scale },
+                set: { newVal in
+                    transform.setScale(newVal)
+                    zoomScale = newVal
+                }
+            ), in: 0.75...3.0)
+            .tint(MTheme.accent)
+            .frame(width: 140)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 4)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 8)
         .background(
             Capsule()
-                .fill(.ultraThinMaterial)
-                .overlay(Capsule().strokeBorder(MTheme.border.opacity(0.35), lineWidth: 0.5))
-                .shadow(color: MTheme.ink.opacity(0.08), radius: 4, x: 0, y: 2)
+                .fill(Color(hex: "#FFF7E7"))
+                .overlay(Capsule().strokeBorder(Color(hex: "#E4D4BA"), lineWidth: 1))
+                .shadow(color: MTheme.ink.opacity(0.06), radius: 4, x: 0, y: 2)
         )
     }
 
@@ -279,7 +283,7 @@ struct DrawScreen: View {
                     get: {
                         switch tool {
                         case .brush:   return DrawTool.brush
-                        case .eraser:  return DrawTool.brush
+                        case .eraser:  return DrawTool.eraser
                         case .bucket:  return DrawTool.bucket
                         case .pattern: return DrawTool.pattern
                         }
@@ -289,6 +293,7 @@ struct DrawScreen: View {
                         case .brush:   tool = .brush
                         case .bucket:  tool = .bucket
                         case .pattern: tool = .pattern
+                        case .eraser:  tool = .eraser
                         }
                     }
                 ),
@@ -377,7 +382,7 @@ struct DrawScreen: View {
 
     private func configureEngine() {
         store.config.gapTolerance = 3
-        store.config.boundaryIncludesTemplate = false
+        store.config.boundaryIncludesTemplate = true
         store.config.fillBelowInk = true
         store.config.stabilizerOn = assistOn
         store.config.symmetryOn = symmetryOn
@@ -393,47 +398,80 @@ struct LevelCompleteSheet: View {
     @EnvironmentObject private var app: AppState
     let levelId: Int
     let onDismiss: () -> Void
+    @State private var reflectionNote: String = ""
 
     var body: some View {
-        VStack(spacing: 24) {
-            Spacer().frame(height: 8)
+        ZStack {
+            Image("backg")
+                .resizable()
+                .ignoresSafeArea()
 
-            ZStack {
-                Circle()
-                    .fill(Color(hex: "#C8392B").opacity(0.1))
-                    .frame(width: 90, height: 90)
-                Image(systemName: "checkmark.seal.fill")
-                    .font(.system(size: 48))
-                    .foregroundColor(Color(hex: "#C8392B"))
+            VStack(spacing: 20) {
+                Text("Completed")
+                    .font(.custom("Fraunces", size: 37))
+                    .fontWeight(.bold)
+                    .foregroundColor(Color(hex: "#C15023"))
+
+                VStack(spacing: 8) {
+                    Text("Level \(levelId)")
+                        .font(.custom("Fraunces", size: 24))
+                        .fontWeight(.bold)
+                        .foregroundColor(Color(hex: "#72200A"))
+                    Text(LevelData.level(levelId).motifTitle)
+                        .font(.custom("Fraunces", size: 22))
+                        .foregroundColor(Color(hex: "#72200A"))
+                }
+
+                if let latest = app.artworks.first,
+                   let img = try? app.store.loadArtworkPNG(filename: latest.pngFilename) {
+                    Image(uiImage: img)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxWidth: 260, maxHeight: 260)
+                        .background(Color(hex: "#FBFCF8"))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12)
+                                .strokeBorder(Color(hex: "#E3D2AC"), lineWidth: 8)
+                        )
+                        .shadow(color: Color.black.opacity(0.08), radius: 8, x: 0, y: 4)
+                }
+
+                HStack {
+                    TextField("Write your thoughts about your artwork…", text: $reflectionNote)
+                        .font(.custom("Fraunces", size: 13))
+                        .foregroundColor(Color(hex: "#665C4B"))
+                    Image(systemName: "pencil")
+                        .font(.system(size: 16))
+                        .foregroundColor(Color(hex: "#665C4B"))
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 16)
+                .background(Color(hex: "#FBFCF8"))
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8)
+                        .strokeBorder(Color(hex: "#E3D2AC"), lineWidth: 1)
+                )
+
+                Button(action: onDismiss) {
+                    Text("NEXT LEVEL")
+                        .font(.custom("Fraunces", size: 14))
+                        .fontWeight(.bold)
+                        .tracking(1)
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 18)
+                        .background(Color(hex: "#C15023"))
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8)
+                                .strokeBorder(Color.black.opacity(0.3), lineWidth: 2)
+                        )
+                }
             }
-
-            VStack(spacing: 8) {
-                Text("Level \(levelId) Complete!")
-                    .font(.custom("Georgia-Bold", size: 24))
-                    .foregroundColor(Color(hex: "#1A1A1A"))
-
-                Text("Your artwork has been saved to Gallery.\nLevel \(levelId + 1) is now unlocked.")
-                    .font(.custom("Georgia", size: 16))
-                    .foregroundColor(Color(hex: "#5C5448"))
-                    .multilineTextAlignment(.center)
-                    .lineSpacing(4)
-            }
-
-            Button(action: onDismiss) {
-                Text("Back to Journey")
-                    .font(.custom("Georgia-Bold", size: 16))
-                    .tracking(0.5)
-                    .foregroundColor(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 16)
-                    .background(Color(hex: "#2C2B2A"))
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-            }
-            .padding(.horizontal, 32)
-
-            Spacer()
+            .padding(.horizontal, 20)
+            .padding(.vertical, 24)
         }
-        .padding(.top, 16)
-        .background(Color(hex: "#F0EBE0").ignoresSafeArea())
     }
 }

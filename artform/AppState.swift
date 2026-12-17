@@ -4,7 +4,11 @@ import UIKit
 
 @MainActor
 final class AppState: ObservableObject {
-    @Published var didFinishOnboarding: Bool = false
+    @Published var didFinishOnboarding: Bool = UserDefaults.standard.bool(forKey: "didFinishOnboarding") {
+        didSet {
+            UserDefaults.standard.set(didFinishOnboarding, forKey: "didFinishOnboarding")
+        }
+    }
 
     @Published var unlockedLevel: Int {
         didSet {

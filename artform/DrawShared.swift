@@ -40,9 +40,10 @@ struct DrawTabButton: View {
                 Image(systemName: tab.icon)
                     .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
                 Text(tab.label)
-                    .font(MTheme.font(.sfPro, size: 13, weight: isSelected ? .semibold : .regular))
+                    .font(.custom("Fraunces", size: 14))
+                    .fontWeight(.semibold)
             }
-            .foregroundColor(isSelected ? MTheme.accent : MTheme.ink.opacity(0.45))
+            .foregroundColor(isSelected ? MTheme.accent : Color(hex: "#665C4B"))
             .frame(maxWidth: .infinity)
             .padding(.vertical, 9)
             .background(

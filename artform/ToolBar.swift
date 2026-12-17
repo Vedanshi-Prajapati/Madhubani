@@ -35,7 +35,7 @@ enum FillPattern: String, CaseIterable {
 }
 
 enum DrawTool {
-    case brush, bucket, pattern
+    case brush, bucket, pattern, eraser
 }
 
 struct FloatingToolbar: View {
@@ -128,7 +128,7 @@ struct FloatingToolbar: View {
                 openMenu = openMenu == .brush ? nil : .brush
             }
 
-            ToolbarButton(icon: "paint.bucket.classic", label: "Bucket", isSelected: activeTool == .bucket) {
+            ToolbarButton(icon: "drop.fill", label: "Bucket", isSelected: activeTool == .bucket) {
                 activeTool = .bucket; openMenu = nil
             } onLongPress: {
                 activeTool = .bucket; openMenu = nil
@@ -138,6 +138,12 @@ struct FloatingToolbar: View {
                 activeTool = .pattern; openMenu = nil
             } onLongPress: {
                 openMenu = openMenu == .pattern ? nil : .pattern
+            }
+
+            ToolbarButton(icon: "eraser", label: "Eraser", isSelected: activeTool == .eraser) {
+                activeTool = .eraser; openMenu = nil
+            } onLongPress: {
+                activeTool = .eraser; openMenu = nil
             }
 
             pillDivider
@@ -209,8 +215,9 @@ struct FloatingToolbar: View {
     private var activeToolIcon: String {
         switch activeTool {
         case .brush:   return "paintbrush.pointed"
-        case .bucket:  return "paint.bucket.classic"
+        case .bucket:  return "drop.fill"
         case .pattern: return "paintbrush"
+        case .eraser:  return "eraser"
         }
     }
 }
@@ -303,7 +310,7 @@ private struct ThemeChip: View {
     var body: some View {
         Button(action: onTap) {
             Text(theme.label)
-                .font(.custom("Georgia", size: 11))
+                .font(.custom("Fraunces", size: 11))
                 .fontWeight(isSelected ? .semibold : .regular)
                 .foregroundColor(isSelected ? MTheme.accent : MTheme.ink.opacity(0.7))
                 .padding(.horizontal, 10)
@@ -378,7 +385,7 @@ struct VerticalMenu: View {
                             .foregroundColor(item.isSelected ? MTheme.accent : MTheme.ink)
                             .frame(width: 20)
                         Text(item.label)
-                            .font(.custom("Georgia", size: 13))
+                            .font(.custom("Fraunces", size: 13))
                             .fontWeight(item.isSelected ? .semibold : .regular)
                             .foregroundColor(item.isSelected ? MTheme.accent : MTheme.ink)
                         Spacer()

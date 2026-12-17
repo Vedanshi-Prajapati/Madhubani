@@ -4,59 +4,91 @@ struct GalleryView: View {
     @EnvironmentObject private var app: AppState
 
     var body: some View {
-        ScrollView {
-            LazyVStack(spacing: 12) {
-                ForEach(app.artworks) { art in
-                    NavigationLink {
-                        ArtworkDetailView(art: art)
-                    } label: {
-                        HStack(spacing: 12) {
-                            if let img = try? app.store.loadArtworkPNG(filename: art.pngFilename) {
-                                Image(uiImage: img)
-                                    .resizable()
-                                    .scaledToFill()
-                                    .frame(width: 84, height: 84)
-                                    .clipped()
-                                    .clipShape(RoundedRectangle(cornerRadius: 16))
-                            } else {
-                                RoundedRectangle(cornerRadius: 16)
-                                    .fill(Color(.secondarySystemBackground))
-                                    .frame(width: 84, height: 84)
-                            }
+        ZStack {
+            Image("backg")
+                .resizable()
+                .ignoresSafeArea()
 
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text(art.title)
-                                    .font(.custom("Georgia-Bold", size: 18))
-                                    .foregroundStyle(.primary)
-
-                                Text(art.createdAt.formatted(date: .abbreviated, time: .shortened))
-                                    .font(.custom("Georgia", size: 16))
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            
-                            Button {
-                                withAnimation {
-                                    app.deleteArtwork(art)
+            if app.artworks.isEmpty {
+                VStack(spacing: 32) {
+                    Spacer()
+                    Image("emptyGallery")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 263, height: 250)
+                    VStack(spacing: 12) {
+                        Text("Your Canvas is Waiting")
+                            .font(.custom("Fraunces", size: 24))
+                            .fontWeight(.bold)
+                            .tracking(-0.44)
+                            .foregroundColor(Color(hex: "#121212"))
+                        Text("Complete a level to hang your first artwork here. Every master began with a single line.")
+                            .font(.custom("Fraunces", size: 16))
+                            .italic()
+                            .tracking(0.48)
+                            .foregroundColor(Color(hex: "#72200A"))
+                            .multilineTextAlignment(.center)
+                    }
+                    .padding(.horizontal, 20)
+                    Spacer()
+                }
+            } else {
+                ScrollView {
+                LazyVStack(spacing: 12) {
+                    ForEach(app.artworks) { art in
+                        NavigationLink {
+                            ArtworkDetailView(art: art)
+                        } label: {
+                            HStack(spacing: 12) {
+                                if let img = try? app.store.loadArtworkPNG(filename: art.pngFilename) {
+                                    Image(uiImage: img)
+                                        .resizable()
+                                        .scaledToFill()
+                                        .frame(width: 72, height: 72)
+                                        .clipped()
+                                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                                } else {
+                                    RoundedRectangle(cornerRadius: 4)
+                                        .fill(MTheme.paper)
+                                        .frame(width: 72, height: 72)
                                 }
-                            } label: {
-                                Image(systemName: "trash")
-                                    .font(.system(size: 18))
-                                    .foregroundColor(.red.opacity(0.8))
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 12)
+
+                                VStack(alignment: .leading, spacing: 6) {
+                                    Text(art.title)
+                                        .font(.custom("Fraunces", size: 20))
+                                        .fontWeight(.semibold)
+                                        .foregroundColor(Color(hex: "#171717"))
+
+                                    Text(art.createdAt.formatted(date: .abbreviated, time: .shortened))
+                                        .font(.custom("Fraunces", size: 13))
+                                        .foregroundColor(Color(hex: "#72200A"))
+                                }
+                                Spacer()
+                                
+                                Button {
+                                    withAnimation {
+                                        app.deleteArtwork(art)
+                                    }
+                                } label: {
+                                    Image(systemName: "trash")
+                                        .font(.system(size: 18))
+                                        .foregroundColor(MTheme.accent.opacity(0.85))
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 12)
+                                }
+                                .buttonStyle(.plain)
                             }
-                            .buttonStyle(.plain)
+                            .padding(10)
+                            .background(Color(hex: "#FBFCF8"))
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                            .padding(.horizontal, 20)
                         }
-                        .padding(12)
-                        .background(Color(.secondarySystemBackground))
-                        .clipShape(RoundedRectangle(cornerRadius: 18))
-                        .padding(.horizontal, 16)
                     }
                 }
+                .padding(.top, 10)
+                .padding(.bottom, 96)
+                }
             }
-            .padding(.top, 10)
-            .padding(.bottom, 16)
         }
         .background(Image("backg").resizable().ignoresSafeArea())
         .navigationTitle("Gallery")
@@ -64,7 +96,8 @@ struct GalleryView: View {
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Text("Gallery")
-                    .font(.custom("Georgia-Bold", size: 32))
+                    .font(.custom("Fraunces", size: 32))
+                    .fontWeight(.bold)
             }
         }
     }
@@ -72,32 +105,85 @@ struct GalleryView: View {
 
 struct ArtworkDetailView: View {
     @EnvironmentObject private var app: AppState
+    @Environment(\.dismiss) private var dismiss
     let art: Artwork
 
     var body: some View {
-        VStack(spacing: 12) {
-            if let img = try? app.store.loadArtworkPNG(filename: art.pngFilename) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 22)
-                        .fill(Color(.secondarySystemBackground))
-                    Image(uiImage: img)
-                        .resizable()
-                        .scaledToFit()
-                        .padding(18)
+        ZStack {
+            Image("backg")
+                .resizable()
+                .ignoresSafeArea()
+
+            ScrollView {
+                VStack(spacing: 16) {
+                    if let img = try? app.store.loadArtworkPNG(filename: art.pngFilename) {
+                        ZStack(alignment: .bottomTrailing) {
+                            Image(uiImage: img)
+                                .resizable()
+                                .scaledToFit()
+                                .padding(16)
+                                .frame(maxWidth: .infinity)
+                                .aspectRatio(1, contentMode: .fit)
+                                .background(Color(hex: "#FBFCF8"))
+                                .clipShape(RoundedRectangle(cornerRadius: 12))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 12)
+                                        .strokeBorder(Color(hex: "#E3D2AC"), lineWidth: 1)
+                                )
+
+                            HStack(spacing: 16) {
+                                ShareLink(item: Image(uiImage: img), preview: SharePreview(art.title, image: Image(uiImage: img))) {
+                                    Image(systemName: "square.and.arrow.up")
+                                        .font(.system(size: 18))
+                                        .foregroundColor(Color(hex: "#72200A"))
+                                }
+                                Button {
+                                    UIImageWriteToSavedPhotosAlbum(img, nil, nil, nil)
+                                } label: {
+                                    Image(systemName: "arrow.down.to.line")
+                                        .font(.system(size: 18))
+                                        .foregroundColor(Color(hex: "#72200A"))
+                                }
+                                Button {
+                                    app.deleteArtwork(art)
+                                    dismiss()
+                                } label: {
+                                    Image(systemName: "trash")
+                                        .font(.system(size: 18))
+                                        .foregroundColor(MTheme.accent)
+                                }
+                            }
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 12)
+                            .background(
+                                Capsule()
+                                    .fill(Color(hex: "#FFF7E7"))
+                                    .shadow(color: Color.black.opacity(0.08), radius: 6, x: 0, y: 3)
+                                    .overlay(Capsule().strokeBorder(Color(hex: "#E3D2AC"), lineWidth: 1))
+                            )
+                            .padding(14)
+                        }
+                    }
+
+                    VStack(spacing: 6) {
+                        Text(art.title)
+                            .font(.custom("Fraunces", size: 24))
+                            .fontWeight(.bold)
+                            .foregroundColor(MTheme.ink)
+
+                        Text(art.createdAt.formatted(date: .long, time: .shortened))
+                            .font(.custom("Fraunces", size: 14))
+                            .foregroundColor(Color(hex: "#665C4B"))
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(16)
+                    .background(Color(hex: "#FBFCF8"))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
                 }
-                .padding(.horizontal, 16)
-                .frame(height: 520)
+                .padding(.horizontal, 20)
+                .padding(.top, 16)
+                .padding(.bottom, 100)
             }
-
-            Text(art.title)
-                .font(.custom("Georgia-Bold", size: 26))
-
-            Text(art.createdAt.formatted(date: .long, time: .shortened))
-                .font(.custom("Georgia", size: 14))
-                .foregroundStyle(.secondary)
-
-            Spacer()
         }
-        .background(Image("bgLong").resizable().ignoresSafeArea())
     }
 }
