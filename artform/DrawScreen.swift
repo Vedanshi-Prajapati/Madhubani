@@ -74,7 +74,8 @@ struct DrawScreen: View {
             case .dots: store.config.pattern = .dots
             case .stripes: store.config.pattern = .stripes
             case .crosshatch: store.config.pattern = .crosshatch
-            case .waves, .checks: store.config.pattern = .dots
+            case .waves: store.config.pattern = .waves
+            case .checks: store.config.pattern = .checks
             }
         }
         .onChange(of: assistOn) { store.config.stabilizerOn = assistOn }
@@ -346,10 +347,7 @@ struct DrawScreen: View {
             pngFilename: pngName
         )
         app.addArtwork(art, image: img)
-        app.completedLevels.insert(levelId)
-        if levelId >= app.unlockedLevel {
-            app.unlockedLevel = levelId + 1
-        }
+        app.completeLevel(levelId, image: img)
         showCompletionSheet = true
     }
 
@@ -360,7 +358,7 @@ struct DrawScreen: View {
             symmetryOn = false
         case .assist:
             assistOn = true
-            symmetryOn = false
+            symmetryOn = true
         }
     }
 

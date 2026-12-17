@@ -4,7 +4,7 @@ import UIKit
 @MainActor
 struct CanvasEngine {
     enum PatternKind: String, CaseIterable {
-        case dots, stripes, crosshatch
+        case dots, stripes, crosshatch, waves, checks
     }
 
     struct Config {
@@ -123,6 +123,8 @@ struct CanvasEngine {
         case (.pattern, .dots):        fill = .dots
         case (.pattern, .stripes):     fill = .stripes
         case (.pattern, .crosshatch):  fill = .crosshatch
+        case (.pattern, .waves):       fill = .stripes
+        case (.pattern, .checks):      fill = .crosshatch
         default:                       fill = .solid
         }
 

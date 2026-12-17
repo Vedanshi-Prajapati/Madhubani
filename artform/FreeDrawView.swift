@@ -45,7 +45,8 @@ struct FreeDrawView: View {
                 case .dots:       store.config.pattern = .dots
                 case .stripes:    store.config.pattern = .stripes
                 case .crosshatch: store.config.pattern = .crosshatch
-                case .waves, .checks: store.config.pattern = .dots
+                case .waves:      store.config.pattern = .waves
+                case .checks:     store.config.pattern = .checks
                 }
             }
         )
