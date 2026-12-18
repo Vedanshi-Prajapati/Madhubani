@@ -222,58 +222,7 @@ struct DrawScreen: View {
     }
 
     private var zoomHUD: some View {
-        HStack(spacing: 12) {
-            Button {
-                let next = max(transform.scale - 0.25, 0.75)
-                withAnimation(.spring(response: 0.25, dampingFraction: 0.8)) { transform.setScale(next) }
-                zoomScale = transform.scale
-            } label: {
-                Image(systemName: "minus")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(MTheme.ink)
-                    .frame(width: 28, height: 28)
-            }
-            .buttonStyle(.plain)
-
-            Text(String(format: "%.1f", transform.scale))
-                .font(.custom("Fraunces", size: 20))
-                .foregroundColor(Color(hex: "#1A1009"))
-                .frame(minWidth: 36)
-                .onTapGesture {
-                    withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) { transform.resetToIdentity() }
-                    zoomScale = 1.0
-                }
-
-            Button {
-                let next = min(transform.scale + 0.25, 5.0)
-                withAnimation(.spring(response: 0.25, dampingFraction: 0.8)) { transform.setScale(next) }
-                zoomScale = transform.scale
-            } label: {
-                Image(systemName: "plus")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(MTheme.ink)
-                    .frame(width: 28, height: 28)
-            }
-            .buttonStyle(.plain)
-
-            Slider(value: Binding(
-                get: { transform.scale },
-                set: { newVal in
-                    transform.setScale(newVal)
-                    zoomScale = newVal
-                }
-            ), in: 0.75...3.0)
-            .tint(MTheme.accent)
-            .frame(width: 140)
-        }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 8)
-        .background(
-            Capsule()
-                .fill(Color(hex: "#FFF7E7"))
-                .overlay(Capsule().strokeBorder(Color(hex: "#E4D4BA"), lineWidth: 1))
-                .shadow(color: MTheme.ink.opacity(0.06), radius: 4, x: 0, y: 2)
-        )
+        ZoomHUD(transform: transform, zoomScale: $zoomScale)
     }
 
     private var bottomArea: some View {
