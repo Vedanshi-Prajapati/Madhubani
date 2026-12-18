@@ -15,6 +15,7 @@ struct FreeDrawView: View {
     @State private var selectedTab: DrawTab = .draw
     @State private var zoomScale: CGFloat = 1.0
     @State private var showSavedToast = false
+    @State private var toastWorkItem: DispatchWorkItem?
 
     private var activeToolBinding: Binding<DrawTool> {
         Binding(
@@ -76,10 +77,13 @@ struct FreeDrawView: View {
                         )
                         if let img = store.renderedComposite() {
                             app.addArtwork(art, image: img)
+                            toastWorkItem?.cancel()
                             withAnimation { showSavedToast = true }
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                            let item = DispatchWorkItem {
                                 withAnimation { showSavedToast = false }
                             }
+                            toastWorkItem = item
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: item)
                         }
                     } label: {
                         Text("Save")

@@ -475,6 +475,7 @@ struct ToolbarButton: View {
     let onLongPress: () -> Void
 
     @State private var showTooltip = false
+    @State private var tooltipWorkItem: DispatchWorkItem?
 
     var body: some View {
         Image(systemName: icon)
@@ -498,15 +499,21 @@ struct ToolbarButton: View {
                 LongPressGesture(minimumDuration: 0.4)
                     .onEnded { _ in
                         guard !isDisabled else { return }
+                        tooltipWorkItem?.cancel()
                         showTooltip = true
                         onLongPress()
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { showTooltip = false }
+                        let item = DispatchWorkItem { showTooltip = false }
+                        tooltipWorkItem = item
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2, execute: item)
                     }
                     .simultaneously(with: TapGesture().onEnded {
                         guard !isDisabled else { return }
+                        tooltipWorkItem?.cancel()
                         showTooltip = true
                         action()
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { showTooltip = false }
+                        let item = DispatchWorkItem { showTooltip = false }
+                        tooltipWorkItem = item
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0, execute: item)
                     })
             )
             .accessibilityLabel(label)
