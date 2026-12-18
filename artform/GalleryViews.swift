@@ -175,6 +175,19 @@ struct ArtworkDetailView: View {
                     .padding(16)
                     .background(Color(hex: "#FBFCF8"))
                     .clipShape(RoundedRectangle(cornerRadius: 8))
+
+                    if let note = UserDefaults.standard.string(forKey: "reflection_\(art.id.uuidString)"),
+                       !note.isEmpty {
+                        Text("“\(note)”")
+                            .font(MTheme.fraunces(size: 16, italic: true))
+                            .tracking(0.32)
+                            .foregroundColor(Color(hex: "#72200A"))
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: .infinity)
+                            .padding(16)
+                            .background(Color(hex: "#FBFCF8"))
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                    }
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 16)

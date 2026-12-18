@@ -399,7 +399,13 @@ struct LevelCompleteSheet: View {
                         .strokeBorder(Color(hex: "#E3D2AC"), lineWidth: 1)
                 )
 
-                Button(action: onDismiss) {
+                Button {
+                    let trimmed = reflectionNote.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !trimmed.isEmpty, let latest = app.artworks.first {
+                        UserDefaults.standard.set(trimmed, forKey: "reflection_\(latest.id.uuidString)")
+                    }
+                    onDismiss()
+                } label: {
                     Text("NEXT LEVEL")
                         .font(MTheme.fraunces(size: 14, weight: .bold))
                         .tracking(1)
