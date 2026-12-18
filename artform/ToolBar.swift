@@ -312,13 +312,14 @@ struct PalettePanel: View {
                 .padding(.horizontal, 14)
                 .padding(.bottom, 14)
         }
-        .frame(width: 230)
+        .frame(width: 256)
         .background(
             RoundedRectangle(cornerRadius: 16)
                 .fill(MTheme.paper)
                 .shadow(color: MTheme.ink.opacity(0.18), radius: 12, x: 0, y: 4)
                 .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(MTheme.border, lineWidth: 1))
         )
+        .clipShape(RoundedRectangle(cornerRadius: 16))
         .padding(.top, 10)
     }
 
@@ -476,62 +477,60 @@ struct ToolbarButton: View {
     @State private var showTooltip = false
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            Image(systemName: icon)
-                .font(.system(size: 17, weight: .medium))
-                .foregroundColor(isDisabled ? MTheme.ink.opacity(0.22) : isSelected ? MTheme.accent : MTheme.ink)
-                .frame(width: 40, height: 40)
-                .background {
-                    if isSelected {
-                        let box = RoundedRectangle(cornerRadius: 9)
-                            .fill(MTheme.selectedFill)
-                            .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(MTheme.border, lineWidth: 1))
-                        if let ns = namespace {
-                            box.matchedGeometryEffect(id: "activeTool", in: ns)
-                        } else {
-                            box
-                        }
+        Image(systemName: icon)
+            .font(.system(size: 17, weight: .medium))
+            .foregroundColor(isDisabled ? MTheme.ink.opacity(0.22) : isSelected ? MTheme.accent : MTheme.ink)
+            .frame(width: 40, height: 40)
+            .background {
+                if isSelected {
+                    let box = RoundedRectangle(cornerRadius: 9)
+                        .fill(MTheme.selectedFill)
+                        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(MTheme.border, lineWidth: 1))
+                    if let ns = namespace {
+                        box.matchedGeometryEffect(id: "activeTool", in: ns)
+                    } else {
+                        box
                     }
                 }
-                .contentShape(Rectangle())
-                .gesture(
-                    LongPressGesture(minimumDuration: 0.4)
-                        .onEnded { _ in
-                            guard !isDisabled else { return }
-                            showTooltip = true
-                            onLongPress()
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { showTooltip = false }
-                        }
-                        .simultaneously(with: TapGesture().onEnded {
-                            guard !isDisabled else { return }
-                            showTooltip = true
-                            action()
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { showTooltip = false }
-                        })
-                )
-                .accessibilityLabel(label)
-                .disabled(isDisabled)
-
-            if showTooltip {
-                Text(label)
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundColor(MTheme.ink.opacity(0.75))
-                    .padding(.horizontal, 6).padding(.vertical, 3)
-                    .background(
-                        RoundedRectangle(cornerRadius: 5)
-                            .fill(MTheme.paper)
-                            .shadow(color: MTheme.ink.opacity(0.12), radius: 4, x: 0, y: 2)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 5)
-                                    .strokeBorder(MTheme.border.opacity(0.5), lineWidth: 0.5)
-                            )
-                    )
-                    .fixedSize()
-                    .offset(y: -52)
-                    .transition(.opacity)
-                    .zIndex(10)
             }
-        }
-        .animation(.spring(response: 0.2, dampingFraction: 0.7), value: showTooltip)
+            .contentShape(Rectangle())
+            .gesture(
+                LongPressGesture(minimumDuration: 0.4)
+                    .onEnded { _ in
+                        guard !isDisabled else { return }
+                        showTooltip = true
+                        onLongPress()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { showTooltip = false }
+                    }
+                    .simultaneously(with: TapGesture().onEnded {
+                        guard !isDisabled else { return }
+                        showTooltip = true
+                        action()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { showTooltip = false }
+                    })
+            )
+            .accessibilityLabel(label)
+            .disabled(isDisabled)
+            .overlay(alignment: .top) {
+                if showTooltip {
+                    Text(label)
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundColor(MTheme.ink.opacity(0.75))
+                        .padding(.horizontal, 6).padding(.vertical, 3)
+                        .background(
+                            RoundedRectangle(cornerRadius: 5)
+                                .fill(MTheme.paper)
+                                .shadow(color: MTheme.ink.opacity(0.12), radius: 4, x: 0, y: 2)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 5)
+                                        .strokeBorder(MTheme.border.opacity(0.5), lineWidth: 0.5)
+                                )
+                        )
+                        .fixedSize()
+                        .offset(y: -30)
+                        .allowsHitTesting(false)
+                }
+            }
+            .animation(.spring(response: 0.2, dampingFraction: 0.7), value: showTooltip)
     }
 }

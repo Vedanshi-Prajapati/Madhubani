@@ -34,6 +34,7 @@ struct RootFlow: View {
 
 struct RootTabs: View {
     @EnvironmentObject private var app: AppState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selectedTab: Int = 0
     @Namespace private var tabNamespace
 
@@ -70,8 +71,12 @@ struct RootTabs: View {
                 ForEach(0..<tabs.count, id: \.self) { index in
                     let isSelected = selectedTab == index
                     Button {
-                        withAnimation(.easeInOut(duration: 0.2)) {
+                        if reduceMotion {
                             selectedTab = index
+                        } else {
+                            withAnimation(.easeInOut(duration: 0.2)) {
+                                selectedTab = index
+                            }
                         }
                     } label: {
                         VStack(spacing: 4) {

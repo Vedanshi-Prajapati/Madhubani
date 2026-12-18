@@ -69,13 +69,14 @@ enum MTheme {
            let baseName = UIFont.fontNames(forFamilyName: family).first(where: {
                italic ? $0.localizedCaseInsensitiveContains("italic") : !$0.localizedCaseInsensitiveContains("italic")
            }) ?? UIFont.fontNames(forFamilyName: family).first {
+            let scaledSize = min(UIFontMetrics.default.scaledValue(for: size), size * 1.35)
             let desc = UIFontDescriptor(fontAttributes: [
                 .name: baseName,
                 UIFontDescriptor.AttributeName(rawValue: kCTFontVariationAttribute as String): [
                     0x77676874: wght
                 ]
             ])
-            return Font(UIFont(descriptor: desc, size: size))
+            return Font(UIFont(descriptor: desc, size: scaledSize))
         }
         return .system(size: size, weight: weight, design: .serif)
     }
