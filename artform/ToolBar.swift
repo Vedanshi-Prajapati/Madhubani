@@ -508,6 +508,7 @@ struct ToolbarButton: View {
                     }
                     .simultaneously(with: TapGesture().onEnded {
                         guard !isDisabled else { return }
+                        SoundFX.playTap()
                         tooltipWorkItem?.cancel()
                         showTooltip = true
                         action()

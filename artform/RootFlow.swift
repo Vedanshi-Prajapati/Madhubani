@@ -18,7 +18,10 @@ struct RootFlow: View {
             } else if app.didFinishOnboarding {
                 RootTabs()
                     .environmentObject(app)
-                    .onAppear { app.loadArtworks() }
+                    .onAppear {
+                        app.loadArtworks()
+                        SoundFX.startBackgroundMusic()
+                    }
             } else {
                 OnboardingView {
                     withAnimation(.easeOut(duration: 0.35)) {
@@ -71,6 +74,7 @@ struct RootTabs: View {
                 ForEach(0..<tabs.count, id: \.self) { index in
                     let isSelected = selectedTab == index
                     Button {
+                        SoundFX.playTap()
                         if reduceMotion {
                             selectedTab = index
                         } else {

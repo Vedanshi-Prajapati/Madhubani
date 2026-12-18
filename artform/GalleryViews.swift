@@ -62,20 +62,6 @@ struct GalleryView: View {
                                         .foregroundColor(Color(hex: "#72200A"))
                                 }
                                 Spacer()
-                                
-                                Button {
-                                    withAnimation {
-                                        UserDefaults.standard.removeObject(forKey: "reflection_\(art.id.uuidString)")
-                                        app.deleteArtwork(art)
-                                    }
-                                } label: {
-                                    Image(systemName: "trash")
-                                        .font(.system(size: 18))
-                                        .foregroundColor(MTheme.accent.opacity(0.85))
-                                        .padding(.horizontal, 8)
-                                        .padding(.vertical, 12)
-                                }
-                                .buttonStyle(.plain)
                             }
                             .padding(10)
                             .background(Color(hex: "#FBFCF8"))

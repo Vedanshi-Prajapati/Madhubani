@@ -76,6 +76,7 @@ struct FreeDrawView: View {
                             pngFilename: pngName
                         )
                         if let img = store.renderedComposite() {
+                            SoundFX.playSave()
                             app.addArtwork(art, image: img)
                             toastWorkItem?.cancel()
                             withAnimation { showSavedToast = true }

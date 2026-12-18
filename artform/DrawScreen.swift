@@ -282,6 +282,7 @@ struct DrawScreen: View {
     }
 
     private func handleComplete() {
+        SoundFX.playComplete()
         let dur = Int(Date().timeIntervalSince(startTime))
         guard let img = store.renderedComposite() else { return }
         let pngName = "\(UUID().uuidString).png"
