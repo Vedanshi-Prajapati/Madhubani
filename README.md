@@ -11,9 +11,9 @@ An iOS SwiftUI drawing and learning app celebrating traditional **Madhubani** fo
 
 ## Screenshots
 
-| Create | Gallery | Floating Toolbar |
-| :---: | :---: | :---: |
-| ![Create](docs/screenshots/create.jpg) | ![Gallery](docs/screenshots/gallery.jpg) | ![Toolbar](docs/screenshots/toolbar.jpg) |
+| Live App | Create | Gallery | Floating Toolbar |
+| :---: | :---: | :---: | :---: |
+| ![Live App](docs/screenshots/app_live.png) | ![Create](docs/screenshots/create.jpg) | ![Gallery](docs/screenshots/gallery.jpg) | ![Toolbar](docs/screenshots/toolbar.jpg) |
 
 ## Requirements
 - Xcode 16+ / iOS
