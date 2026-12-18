@@ -14,6 +14,7 @@ struct FreeDrawView: View {
     @State private var startTime = Date()
     @State private var selectedTab: DrawTab = .draw
     @State private var zoomScale: CGFloat = 1.0
+    @State private var showSavedToast = false
 
     private var activeToolBinding: Binding<DrawTool> {
         Binding(
@@ -75,6 +76,10 @@ struct FreeDrawView: View {
                         )
                         if let img = store.renderedComposite() {
                             app.addArtwork(art, image: img)
+                            withAnimation { showSavedToast = true }
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                withAnimation { showSavedToast = false }
+                            }
                         }
                     } label: {
                         Text("Save")

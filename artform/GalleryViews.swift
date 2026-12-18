@@ -65,6 +65,7 @@ struct GalleryView: View {
                                 
                                 Button {
                                     withAnimation {
+                                        UserDefaults.standard.removeObject(forKey: "reflection_\(art.id.uuidString)")
                                         app.deleteArtwork(art)
                                     }
                                 } label: {
@@ -142,6 +143,7 @@ struct ArtworkDetailView: View {
                                         .foregroundColor(Color(hex: "#72200A"))
                                 }
                                 Button {
+                                    UserDefaults.standard.removeObject(forKey: "reflection_\(art.id.uuidString)")
                                     app.deleteArtwork(art)
                                     dismiss()
                                 } label: {
