@@ -11,9 +11,13 @@ An iOS SwiftUI drawing and learning app celebrating traditional **Madhubani** fo
 
 ## Screenshots
 
-| Live App | Create | Gallery | Floating Toolbar |
+| Journey | Level Intro | Level Draw | Level Complete |
 | :---: | :---: | :---: | :---: |
-| ![Live App](docs/screenshots/app_live.png) | ![Create](docs/screenshots/create.jpg) | ![Gallery](docs/screenshots/gallery.jpg) | ![Toolbar](docs/screenshots/toolbar.jpg) |
+| ![Journey](docs/screenshots/journey.jpg) | ![Level Intro](docs/screenshots/level_intro.jpg) | ![Level Draw](docs/screenshots/level_draw.jpg) | ![Level Complete](docs/screenshots/level_complete.jpg) |
+
+| Gallery | Artwork Detail | Create | Floating Toolbar |
+| :---: | :---: | :---: | :---: |
+| ![Gallery](docs/screenshots/gallery_list.jpg) | ![Artwork Detail](docs/screenshots/artwork_detail.jpg) | ![Create](docs/screenshots/create.jpg) | ![Toolbar](docs/screenshots/toolbar.jpg) |
 
 ## Requirements
 - Xcode 16+ / iOS

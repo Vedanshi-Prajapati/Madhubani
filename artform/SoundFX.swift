@@ -19,14 +19,18 @@ enum SoundFX {
     static func startBackgroundMusic(named name: String = "bgm", ext: String = "wav") {
         guard bgmPlayer == nil,
               let url = Bundle.main.url(forResource: name, withExtension: ext) else { return }
-        try? AVAudioSession.sharedInstance().setCategory(.ambient, options: .mixWithOthers)
-        try? AVAudioSession.sharedInstance().setActive(true)
-        if let player = try? AVAudioPlayer(contentsOf: url) {
-            player.numberOfLoops = -1
-            player.volume = 0.25
-            player.prepareToPlay()
-            player.play()
-            bgmPlayer = player
+        DispatchQueue.global(qos: .utility).async {
+            try? AVAudioSession.sharedInstance().setCategory(.ambient, options: .mixWithOthers)
+            try? AVAudioSession.sharedInstance().setActive(true)
+            if let player = try? AVAudioPlayer(contentsOf: url) {
+                player.numberOfLoops = -1
+                player.volume = 0.25
+                player.prepareToPlay()
+                player.play()
+                DispatchQueue.main.async {
+                    bgmPlayer = player
+                }
+            }
         }
     }
 
