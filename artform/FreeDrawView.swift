@@ -147,6 +147,19 @@ struct FreeDrawView: View {
                 .padding(.bottom, 16)
             }
             .background(Image("backg").resizable().ignoresSafeArea())
+            .overlay(alignment: .top) {
+                if showSavedToast {
+                    Text("Saved to Gallery")
+                        .font(MTheme.fraunces(size: 14, weight: .semibold))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 10)
+                        .background(Capsule().fill(MTheme.accent))
+                        .shadow(color: Color.black.opacity(0.15), radius: 6, x: 0, y: 3)
+                        .padding(.top, 16)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                }
+            }
             .onAppear { configureEngine() }
             .onChange(of: tool) { store.config.activeTool = tool }
             .onChange(of: brushStroke) { applyBrushStroke() }
