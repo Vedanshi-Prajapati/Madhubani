@@ -1,4 +1,4 @@
-import SwiftUI
+ import SwiftUI
 
 private let levelColors: [Color] = [
     Color(hex: "#C8392B"), Color(hex: "#E8A020"), Color(hex: "#8A6340"),
