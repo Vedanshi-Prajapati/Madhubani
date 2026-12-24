@@ -21,6 +21,7 @@ struct DrawScreen: View {
     @State private var completePressed = false
     @State private var backPressed = false
     @State private var showCompletionSheet = false
+    @State private var navigateToNextLevel = false
     @State private var startTime = Date()
     @State private var isLevelLoading = true
     @State private var zoomScale: CGFloat = 1.0
@@ -83,9 +84,18 @@ struct DrawScreen: View {
         .onChange(of: selectedColor) { store.config.strokeColor = UIColor(selectedColor) }
         .fullScreenCover(isPresented: $showCompletionSheet) {
             LevelCompleteSheet(levelId: levelId) {
-                dismiss()
+                showCompletionSheet = false
+                if levelId < LevelData.allLevels.count {
+                    navigateToNextLevel = true
+                } else {
+                    dismiss()
+                }
             }
             .environmentObject(app)
+        }
+        .navigationDestination(isPresented: $navigateToNextLevel) {
+            LevelIntroView(level: LevelData.level(levelId + 1))
+                .environmentObject(app)
         }
     }
 
