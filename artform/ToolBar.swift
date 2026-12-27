@@ -58,15 +58,17 @@ enum EraserSize: String, CaseIterable {
 }
 
 struct FloatingToolbar: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var activeTool: DrawTool
     @Binding var brushStroke: BrushStroke
     @Binding var fillPattern: FillPattern
-    @Binding var canUndo: Bool
-    @Binding var canRedo: Bool
+    let canUndo: Bool
+    let canRedo: Bool
     var onUndo: () -> Void
     var onRedo: () -> Void
     @Binding var selectedColor: Color
     var onEraserSizeChange: ((CGFloat) -> Void)? = nil
+    var isMenuOpen: Binding<Bool>? = nil
 
     @State private var isExpanded: Bool = true
     @State private var openMenu: OpenMenu? = nil
@@ -78,163 +80,255 @@ struct FloatingToolbar: View {
         case brush, pattern, palette, eraser
     }
 
-    private let toolbarHeight: CGFloat = 64
-    private let menuTransition = AnyTransition.scale(scale: 0.85, anchor: .bottom).combined(with: .opacity)
+    private var menuTransition: AnyTransition {
+        reduceMotion ? .opacity : .scale(scale: 0.9, anchor: .bottom).combined(with: .opacity)
+    }
 
     var body: some View {
-        Group {
+        VStack(spacing: 10) {
+            if let menu = openMenu {
+                menuContent(for: menu)
+                    .transition(menuTransition)
+            }
+
             if isExpanded {
                 expandedPill
             } else {
                 collapsedPill
             }
         }
-        .overlay(alignment: .bottomLeading) {
-            ZStack(alignment: .bottomLeading) {
-                if openMenu == .brush {
-                    VerticalMenu(
-                        items: BrushStroke.allCases.map {
-                            MenuItem(id: $0.rawValue, label: $0.label, icon: $0.icon, isSelected: brushStroke == $0)
-                        },
-                        onSelect: { id in
-                            if let s = BrushStroke.allCases.first(where: { $0.rawValue == id }) {
-                                brushStroke = s
-                                activeTool = .brush
-                            }
-                            openMenu = nil
-                        },
-                        onDismiss: { openMenu = nil }
-                    )
-                    .offset(x: 0, y: -toolbarHeight)
-                    .transition(menuTransition)
-                }
-
-                if openMenu == .pattern {
-                    VerticalMenu(
-                        items: FillPattern.allCases.map {
-                            MenuItem(id: $0.rawValue, label: $0.label, icon: $0.icon, isSelected: fillPattern == $0)
-                        },
-                        onSelect: { id in
-                            if let p = FillPattern.allCases.first(where: { $0.rawValue == id }) {
-                                fillPattern = p
-                                activeTool = .pattern
-                            }
-                            openMenu = nil
-                        },
-                        onDismiss: { openMenu = nil }
-                    )
-                    .offset(x: 88, y: -toolbarHeight)
-                    .transition(menuTransition)
-                }
-
-                if openMenu == .eraser {
-                    VerticalMenu(
-                        items: EraserSize.allCases.map {
-                            MenuItem(id: $0.rawValue, label: $0.label, icon: $0.icon, isSelected: eraserSize == $0)
-                        },
-                        onSelect: { id in
-                            if let size = EraserSize.allCases.first(where: { $0.rawValue == id }) {
-                                eraserSize = size
-                                activeTool = .eraser
-                                onEraserSizeChange?(size.width)
-                            }
-                            openMenu = nil
-                        },
-                        onDismiss: { openMenu = nil }
-                    )
-                    .offset(x: 132, y: -toolbarHeight)
-                    .transition(menuTransition)
-                }
-
-                if openMenu == .palette {
-                    PalettePanel(
-                        selectedColor: $selectedColor,
-                        selectedTheme: $selectedTheme,
-                        onDismiss: { openMenu = nil }
-                    )
-                    .offset(x: 0, y: -toolbarHeight)
-                    .transition(menuTransition)
-                }
-            }
-            .animation(.spring(response: 0.28, dampingFraction: 0.72), value: openMenu)
+        .animation(reduceMotion ? .none : .spring(response: 0.26, dampingFraction: 0.78), value: openMenu)
+        .animation(reduceMotion ? .none : .spring(response: 0.30, dampingFraction: 0.78), value: isExpanded)
+        .onChange(of: openMenu) { _, newValue in
+            isMenuOpen?.wrappedValue = (newValue != nil)
         }
-        .animation(.spring(response: 0.32, dampingFraction: 0.76), value: isExpanded)
+        .onChange(of: isMenuOpen?.wrappedValue ?? false) { _, newValue in
+            if !newValue && openMenu != nil {
+                openMenu = nil
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func menuContent(for menu: OpenMenu) -> some View {
+        switch menu {
+        case .brush:
+            VerticalMenu(
+                title: "Brush Stroke",
+                items: BrushStroke.allCases.map {
+                    MenuItem(id: $0.rawValue, label: $0.label, icon: $0.icon, isSelected: brushStroke == $0)
+                },
+                onSelect: { id in
+                    if let s = BrushStroke.allCases.first(where: { $0.rawValue == id }) {
+                        Haptics.selection()
+                        brushStroke = s
+                        activeTool = .brush
+                    }
+                    openMenu = nil
+                }
+            )
+        case .pattern:
+            VerticalMenu(
+                title: "Fill Pattern",
+                items: FillPattern.allCases.map {
+                    MenuItem(id: $0.rawValue, label: $0.label, icon: $0.icon, isSelected: fillPattern == $0)
+                },
+                onSelect: { id in
+                    if let p = FillPattern.allCases.first(where: { $0.rawValue == id }) {
+                        Haptics.selection()
+                        fillPattern = p
+                        activeTool = .pattern
+                    }
+                    openMenu = nil
+                }
+            )
+        case .eraser:
+            VerticalMenu(
+                title: "Eraser Size",
+                items: EraserSize.allCases.map {
+                    MenuItem(id: $0.rawValue, label: $0.label, icon: $0.icon, isSelected: eraserSize == $0)
+                },
+                onSelect: { id in
+                    if let size = EraserSize.allCases.first(where: { $0.rawValue == id }) {
+                        Haptics.selection()
+                        eraserSize = size
+                        activeTool = .eraser
+                        onEraserSizeChange?(size.width)
+                    }
+                    openMenu = nil
+                }
+            )
+        case .palette:
+            PalettePanel(
+                selectedColor: $selectedColor,
+                selectedTheme: $selectedTheme,
+                onDismiss: { openMenu = nil }
+            )
+        }
     }
 
     private var expandedPill: some View {
-        HStack(spacing: 2) {
-            ToolbarButton(icon: "paintbrush.pointed", label: "Brush", isSelected: activeTool == .brush, namespace: toolNamespace) {
-                activeTool = .brush; openMenu = nil
-            } onLongPress: {
-                openMenu = openMenu == .brush ? nil : .brush
-            }
+        HStack(spacing: 0) {
+            ToolbarButton(
+                icon: "paintbrush.pointed",
+                label: "Brush",
+                detail: brushStroke.label,
+                hasSubmenu: true,
+                isSelected: activeTool == .brush,
+                namespace: toolNamespace,
+                action: {
+                    if activeTool == .brush {
+                        openMenu = openMenu == .brush ? nil : .brush
+                    } else {
+                        activeTool = .brush
+                        openMenu = nil
+                    }
+                },
+                onLongPress: {
+                    activeTool = .brush
+                    openMenu = openMenu == .brush ? nil : .brush
+                }
+            )
 
-            ToolbarButton(icon: "drop.fill", label: "Bucket", isSelected: activeTool == .bucket, namespace: toolNamespace) {
-                activeTool = .bucket; openMenu = nil
-            } onLongPress: {
-                activeTool = .bucket; openMenu = nil
-            }
-
-            ToolbarButton(icon: "paintbrush", label: "Pattern", isSelected: activeTool == .pattern, namespace: toolNamespace) {
-                activeTool = .pattern; openMenu = nil
-            } onLongPress: {
-                openMenu = openMenu == .pattern ? nil : .pattern
-            }
-
-            ToolbarButton(icon: "eraser", label: "Eraser", isSelected: activeTool == .eraser, namespace: toolNamespace) {
-                if activeTool == .eraser {
-                    openMenu = openMenu == .eraser ? nil : .eraser
-                } else {
-                    activeTool = .eraser
+            ToolbarButton(
+                icon: "drop.fill",
+                label: "Fill bucket",
+                detail: "Solid color",
+                hasSubmenu: false,
+                isSelected: activeTool == .bucket,
+                namespace: toolNamespace,
+                action: {
+                    activeTool = .bucket
+                    openMenu = nil
+                },
+                onLongPress: {
+                    activeTool = .bucket
                     openMenu = nil
                 }
-            } onLongPress: {
-                openMenu = openMenu == .eraser ? nil : .eraser
-            }
+            )
+
+            ToolbarButton(
+                icon: "paintbrush",
+                label: "Pattern fill",
+                detail: fillPattern.label,
+                hasSubmenu: true,
+                isSelected: activeTool == .pattern,
+                namespace: toolNamespace,
+                action: {
+                    if activeTool == .pattern {
+                        openMenu = openMenu == .pattern ? nil : .pattern
+                    } else {
+                        activeTool = .pattern
+                        openMenu = nil
+                    }
+                },
+                onLongPress: {
+                    activeTool = .pattern
+                    openMenu = openMenu == .pattern ? nil : .pattern
+                }
+            )
+
+            ToolbarButton(
+                icon: "eraser",
+                label: "Eraser",
+                detail: eraserSize.label,
+                hasSubmenu: true,
+                isSelected: activeTool == .eraser,
+                namespace: toolNamespace,
+                action: {
+                    if activeTool == .eraser {
+                        openMenu = openMenu == .eraser ? nil : .eraser
+                    } else {
+                        activeTool = .eraser
+                        openMenu = nil
+                    }
+                },
+                onLongPress: {
+                    activeTool = .eraser
+                    openMenu = openMenu == .eraser ? nil : .eraser
+                }
+            )
 
             pillDivider
 
             PaletteToolbarButton(selectedColor: selectedColor, isActive: openMenu == .palette) {
+                SoundFX.playTap()
                 openMenu = openMenu == .palette ? nil : .palette
             }
 
             pillDivider
 
-            ToolbarButton(icon: "arrow.uturn.backward", label: "Undo", isSelected: false, isDisabled: !canUndo,
-                action: { onUndo(); openMenu = nil },
-                onLongPress: { onUndo(); openMenu = nil }
+            ToolbarButton(
+                icon: "arrow.uturn.backward",
+                label: "Undo",
+                detail: nil,
+                hasSubmenu: false,
+                isSelected: false,
+                isDisabled: !canUndo,
+                action: {
+                    onUndo()
+                    openMenu = nil
+                },
+                onLongPress: {
+                    onUndo()
+                    openMenu = nil
+                }
             )
 
-            ToolbarButton(icon: "arrow.uturn.forward", label: "Redo", isSelected: false, isDisabled: !canRedo,
-                action: { onRedo(); openMenu = nil },
-                onLongPress: { onRedo(); openMenu = nil }
+            ToolbarButton(
+                icon: "arrow.uturn.forward",
+                label: "Redo",
+                detail: nil,
+                hasSubmenu: false,
+                isSelected: false,
+                isDisabled: !canRedo,
+                action: {
+                    onRedo()
+                    openMenu = nil
+                },
+                onLongPress: {
+                    onRedo()
+                    openMenu = nil
+                }
             )
 
             pillDivider
 
-            Button { openMenu = nil; isExpanded = false } label: {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 14, weight: .semibold))
+            Button {
+                SoundFX.playTap()
+                openMenu = nil
+                isExpanded = false
+            } label: {
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundColor(MTheme.ink)
-                    .frame(width: 40, height: 40)
+                    .frame(minWidth: 32, maxWidth: 40, minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Collapse toolbar")
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 4)
+        .frame(maxWidth: 396)
         .background(pillBackground)
     }
 
     private var collapsedPill: some View {
-        Button { isExpanded = true } label: {
-            HStack(spacing: 6) {
+        Button {
+            SoundFX.playTap()
+            isExpanded = true
+        } label: {
+            HStack(spacing: 8) {
                 Image(systemName: activeToolIcon)
                     .font(.system(size: 16, weight: .medium))
+                    .foregroundColor(MTheme.accent)
+                Text("Tools")
+                    .font(MTheme.fraunces(size: 13, weight: .medium, relativeTo: .footnote, maxScale: 1.35))
                     .foregroundColor(MTheme.ink)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(MTheme.ink.opacity(0.6))
+                Image(systemName: "chevron.up")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(MTheme.textMuted)
             }
             .padding(.horizontal, 18)
             .padding(.vertical, 12)
@@ -247,15 +341,16 @@ struct FloatingToolbar: View {
     private var pillBackground: some View {
         Capsule()
             .fill(MTheme.paper)
-            .shadow(color: MTheme.ink.opacity(0.2), radius: 12, x: 0, y: 4)
+            .shadow(color: Color.black.opacity(0.16), radius: 10, x: 0, y: 4)
             .overlay(Capsule().strokeBorder(MTheme.border, lineWidth: 1))
     }
 
     private var pillDivider: some View {
         Rectangle()
-            .fill(MTheme.border.opacity(0.5))
+            .fill(MTheme.border.opacity(0.55))
             .frame(width: 1, height: 22)
-            .padding(.horizontal, 3)
+            .padding(.horizontal, 1)
+            .accessibilityHidden(true)
     }
 
     private var activeToolIcon: String {
@@ -274,24 +369,29 @@ struct PaletteToolbarButton: View {
     let action: () -> Void
 
     var body: some View {
+        let pigmentName = MadhubaniPalettes.name(for: selectedColor)
         Button(action: action) {
             ZStack {
-                RoundedRectangle(cornerRadius: 9)
+                RoundedRectangle(cornerRadius: MTheme.radiusControl)
                     .fill(isActive ? MTheme.selectedFill : Color.clear)
                     .overlay(
-                        RoundedRectangle(cornerRadius: 9)
+                        RoundedRectangle(cornerRadius: MTheme.radiusControl)
                             .strokeBorder(isActive ? MTheme.border : Color.clear, lineWidth: 1)
                     )
-                    .frame(width: 40, height: 40)
+                    .frame(width: 36, height: 38)
                 Circle()
                     .fill(selectedColor)
                     .frame(width: 22, height: 22)
-                    .overlay(Circle().strokeBorder(MTheme.ink.opacity(0.25), lineWidth: 1.5))
-                    .shadow(color: selectedColor.opacity(0.4), radius: 3, x: 0, y: 1)
+                    .overlay(Circle().strokeBorder(MTheme.ink.opacity(0.28), lineWidth: 1.5))
+                    .shadow(color: selectedColor.opacity(0.35), radius: 2, x: 0, y: 1)
             }
+            .frame(minWidth: 36, maxWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Color Palette")
+        .accessibilityLabel("Color palette")
+        .accessibilityValue(pigmentName)
+        .accessibilityHint("Opens traditional Madhubani pigment palettes")
     }
 }
 
@@ -300,27 +400,38 @@ struct PalettePanel: View {
     @Binding var selectedTheme: ColorTheme
     let onDismiss: () -> Void
 
-    private let columns = Array(repeating: GridItem(.fixed(28), spacing: 8), count: 6)
+    private let columns = [GridItem(.adaptive(minimum: 40), spacing: 4)]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             themeScroller
+                .padding(.top, 12)
             Divider()
-                .background(MTheme.border.opacity(0.4))
-                .padding(.horizontal, 10)
+                .background(MTheme.border.opacity(0.45))
+                .padding(.horizontal, 12)
             colorGrid
-                .padding(.horizontal, 14)
-                .padding(.bottom, 14)
+                .padding(.horizontal, 12)
+
+            HStack(spacing: 8) {
+                Circle()
+                    .fill(selectedColor)
+                    .frame(width: 12, height: 12)
+                    .overlay(Circle().strokeBorder(MTheme.ink.opacity(0.25), lineWidth: 0.75))
+                Text(MadhubaniPalettes.name(for: selectedColor))
+                    .font(MTheme.fraunces(size: 12, italic: true, relativeTo: .caption1))
+                    .foregroundColor(MTheme.textSecondary)
+                Spacer()
+            }
+            .padding(.horizontal, 14)
+            .padding(.bottom, 12)
         }
-        .frame(width: 256)
+        .frame(maxWidth: 300)
         .background(
-            RoundedRectangle(cornerRadius: 16)
+            RoundedRectangle(cornerRadius: MTheme.radiusCard)
                 .fill(MTheme.paper)
-                .shadow(color: MTheme.ink.opacity(0.18), radius: 12, x: 0, y: 4)
-                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(MTheme.border, lineWidth: 1))
+                .shadow(color: Color.black.opacity(0.18), radius: 12, x: 0, y: 4)
+                .overlay(RoundedRectangle(cornerRadius: MTheme.radiusCard).strokeBorder(MTheme.border, lineWidth: 1))
         )
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-        .padding(.top, 10)
     }
 
     private var themeScroller: some View {
@@ -328,19 +439,20 @@ struct PalettePanel: View {
             HStack(spacing: 6) {
                 ForEach(ColorTheme.allCases, id: \.label) { theme in
                     ThemeChip(theme: theme, isSelected: selectedTheme == theme) {
+                        Haptics.selection()
                         selectedTheme = theme
                     }
                 }
             }
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 12)
         }
     }
 
     private var colorGrid: some View {
-        LazyVGrid(columns: columns, spacing: 8) {
-            ForEach(MadhubaniPalettes.colors(for: selectedTheme).indices, id: \.self) { i in
+        LazyVGrid(columns: columns, spacing: 4) {
+            ForEach(MadhubaniPalettes.swatches(for: selectedTheme)) { swatch in
                 ColorSwatch(
-                    color: MadhubaniPalettes.colors(for: selectedTheme)[i],
+                    swatch: swatch,
                     selectedColor: $selectedColor,
                     onSelect: onDismiss
                 )
@@ -357,55 +469,62 @@ private struct ThemeChip: View {
     var body: some View {
         Button(action: onTap) {
             Text(theme.label)
-                .font(MTheme.fraunces(size: 12))
-                .foregroundColor(isSelected ? MTheme.accent : Color(hex: "#72200A"))
+                .font(MTheme.fraunces(size: 12, weight: isSelected ? .semibold : .regular, relativeTo: .caption1, maxScale: 1.3))
+                .lineLimit(1)
+                .foregroundColor(isSelected ? MTheme.accent : MTheme.textSecondary)
                 .padding(.horizontal, 10)
-                .padding(.vertical, 5)
+                .padding(.vertical, 6)
+                .frame(minHeight: 32)
                 .background(
                     Capsule()
                         .fill(isSelected ? MTheme.selectedFill : Color.clear)
                         .overlay(
                             Capsule().strokeBorder(
-                                isSelected ? MTheme.accent.opacity(0.4) : MTheme.border.opacity(0.4),
+                                isSelected ? MTheme.accent.opacity(0.45) : MTheme.border.opacity(0.45),
                                 lineWidth: 1
                             )
                         )
                 )
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("\(theme.label) pigment palette")
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
 }
 
 struct ColorSwatch: View {
-    let color: Color
+    let swatch: PigmentSwatch
     @Binding var selectedColor: Color
     let onSelect: () -> Void
 
     private var isSelected: Bool {
-        UIColor(color).cgColor.components == UIColor(selectedColor).cgColor.components
+        swatch.color.rgbHexKey() == selectedColor.rgbHexKey()
     }
 
     var body: some View {
         Button {
-            selectedColor = color
+            Haptics.selection()
+            selectedColor = swatch.color
             onSelect()
         } label: {
-            swatchCircle
+            Circle()
+                .fill(swatch.color)
+                .frame(width: 30, height: 30)
+                .overlay(
+                    Circle().strokeBorder(
+                        isSelected ? MTheme.accent : MTheme.ink.opacity(0.2),
+                        lineWidth: isSelected ? 2.5 : 1.0
+                    )
+                )
+                .shadow(color: swatch.color.opacity(0.35), radius: 2, x: 0, y: 1)
+                .scaleEffect(isSelected ? 1.12 : 1.0)
+                .animation(.spring(response: 0.2, dampingFraction: 0.7), value: isSelected)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-    }
-
-    private var swatchCircle: some View {
-        let borderColor: Color = isSelected ? MTheme.accent : MTheme.ink.opacity(0.15)
-        let borderWidth: CGFloat = isSelected ? 2.5 : 1.0
-        let scale: CGFloat = isSelected ? 1.15 : 1.0
-        return Circle()
-            .fill(color)
-            .frame(width: 28, height: 28)
-            .overlay(Circle().strokeBorder(borderColor, lineWidth: borderWidth))
-            .shadow(color: color.opacity(0.35), radius: 2, x: 0, y: 1)
-            .scaleEffect(scale)
-            .animation(.spring(response: 0.2, dampingFraction: 0.7), value: isSelected)
+        .accessibilityLabel(swatch.name)
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
 }
 
@@ -417,12 +536,21 @@ struct MenuItem {
 }
 
 struct VerticalMenu: View {
+    let title: String
     let items: [MenuItem]
     let onSelect: (String) -> Void
-    let onDismiss: () -> Void
 
     var body: some View {
         VStack(spacing: 0) {
+            Text(title.uppercased())
+                .font(MTheme.fraunces(size: 10, weight: .semibold, relativeTo: .caption2))
+                .tracking(0.8)
+                .foregroundColor(MTheme.textMuted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 14)
+                .padding(.top, 10)
+                .padding(.bottom, 6)
+
             ForEach(items, id: \.id) { item in
                 Button { onSelect(item.id) } label: {
                     HStack(spacing: 10) {
@@ -431,8 +559,8 @@ struct VerticalMenu: View {
                             .foregroundColor(item.isSelected ? MTheme.accent : MTheme.ink)
                             .frame(width: 20)
                         Text(item.label)
-                            .font(MTheme.fraunces(size: 12))
-                            .foregroundColor(item.isSelected ? MTheme.accent : Color(hex: "#72200A"))
+                            .font(MTheme.fraunces(size: 13, weight: item.isSelected ? .semibold : .regular, relativeTo: .footnote))
+                            .foregroundColor(item.isSelected ? MTheme.accent : MTheme.textSecondary)
                         Spacer()
                         if item.isSelected {
                             Image(systemName: "checkmark")
@@ -445,6 +573,8 @@ struct VerticalMenu: View {
                     .background(item.isSelected ? MTheme.selectedFill : Color.clear)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(item.label)
+                .accessibilityAddTraits(item.isSelected ? [.isSelected] : [])
 
                 if item.id != items.last?.id {
                     Divider()
@@ -453,11 +583,11 @@ struct VerticalMenu: View {
                 }
             }
         }
-        .frame(width: 160)
+        .frame(width: 184)
         .background(
             RoundedRectangle(cornerRadius: 14)
                 .fill(MTheme.paper)
-                .shadow(color: MTheme.ink.opacity(0.18), radius: 10, x: 0, y: 4)
+                .shadow(color: Color.black.opacity(0.18), radius: 10, x: 0, y: 4)
                 .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(MTheme.border, lineWidth: 1))
         )
     }
@@ -466,25 +596,38 @@ struct VerticalMenu: View {
 struct ToolbarButton: View {
     let icon: String
     let label: String
+    let detail: String?
+    let hasSubmenu: Bool
     let isSelected: Bool
     var isDisabled: Bool = false
     var namespace: Namespace.ID? = nil
     let action: () -> Void
     let onLongPress: () -> Void
 
-    @State private var showTooltip = false
-    @State private var tooltipWorkItem: DispatchWorkItem?
-
     var body: some View {
-        Image(systemName: icon)
-            .font(.system(size: 17, weight: .medium))
-            .foregroundColor(isDisabled ? MTheme.ink.opacity(0.22) : isSelected ? MTheme.accent : MTheme.ink)
-            .frame(width: 40, height: 40)
+        Button {
+            guard !isDisabled else { return }
+            SoundFX.playTap()
+            action()
+        } label: {
+            ZStack(alignment: .bottomTrailing) {
+                Image(systemName: icon)
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundColor(isDisabled ? MTheme.ink.opacity(0.24) : isSelected ? MTheme.accent : MTheme.ink)
+                    .frame(minWidth: 34, maxWidth: 42, minHeight: 40)
+
+                if hasSubmenu && !isDisabled {
+                    Circle()
+                        .fill(isSelected ? MTheme.accent : MTheme.textMuted.opacity(0.75))
+                        .frame(width: 4.5, height: 4.5)
+                        .padding(4)
+                }
+            }
             .background {
                 if isSelected {
-                    let box = RoundedRectangle(cornerRadius: 9)
+                    let box = RoundedRectangle(cornerRadius: MTheme.radiusControl)
                         .fill(MTheme.selectedFill)
-                        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(MTheme.border, lineWidth: 1))
+                        .overlay(RoundedRectangle(cornerRadius: MTheme.radiusControl).strokeBorder(MTheme.border, lineWidth: 1))
                     if let ns = namespace {
                         box.matchedGeometryEffect(id: "activeTool", in: ns)
                     } else {
@@ -492,51 +635,21 @@ struct ToolbarButton: View {
                     }
                 }
             }
+            .frame(minWidth: 34, maxWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
-            .gesture(
-                LongPressGesture(minimumDuration: 0.4)
-                    .onEnded { _ in
-                        guard !isDisabled else { return }
-                        tooltipWorkItem?.cancel()
-                        showTooltip = true
-                        onLongPress()
-                        let item = DispatchWorkItem { showTooltip = false }
-                        tooltipWorkItem = item
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2, execute: item)
-                    }
-                    .simultaneously(with: TapGesture().onEnded {
-                        guard !isDisabled else { return }
-                        SoundFX.playTap()
-                        tooltipWorkItem?.cancel()
-                        showTooltip = true
-                        action()
-                        let item = DispatchWorkItem { showTooltip = false }
-                        tooltipWorkItem = item
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0, execute: item)
-                    })
-            )
-            .accessibilityLabel(label)
-            .disabled(isDisabled)
-            .overlay(alignment: .top) {
-                if showTooltip {
-                    Text(label)
-                        .font(MTheme.fraunces(size: 10))
-                        .foregroundColor(MTheme.ink.opacity(0.75))
-                        .padding(.horizontal, 6).padding(.vertical, 3)
-                        .background(
-                            RoundedRectangle(cornerRadius: 5)
-                                .fill(MTheme.paper)
-                                .shadow(color: MTheme.ink.opacity(0.12), radius: 4, x: 0, y: 2)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 5)
-                                        .strokeBorder(MTheme.border.opacity(0.5), lineWidth: 0.5)
-                                )
-                        )
-                        .fixedSize()
-                        .offset(y: -30)
-                        .allowsHitTesting(false)
-                }
+        }
+        .buttonStyle(.plain)
+        .simultaneousGesture(
+            LongPressGesture(minimumDuration: 0.42).onEnded { _ in
+                guard !isDisabled, hasSubmenu else { return }
+                Haptics.impact(.light)
+                onLongPress()
             }
-            .animation(.spring(response: 0.2, dampingFraction: 0.7), value: showTooltip)
+        )
+        .disabled(isDisabled)
+        .accessibilityLabel(label)
+        .accessibilityValue(detail ?? "")
+        .accessibilityHint(hasSubmenu ? "Double tap to select, tap again or press and hold for options" : "")
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
 }

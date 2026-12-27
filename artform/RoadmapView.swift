@@ -1,4 +1,4 @@
- import SwiftUI
+import SwiftUI
 
 private let levelColors: [Color] = [
     Color(hex: "#C8392B"), Color(hex: "#E8A020"), Color(hex: "#8A6340"),
@@ -8,34 +8,34 @@ private let levelColors: [Color] = [
     Color(hex: "#2A7A3B"), Color(hex: "#8A6340"), Color(hex: "#C8392B"),
 ]
 
-
-
 struct RoadmapView: View {
     @EnvironmentObject private var app: AppState
 
     private let nodeSize: CGFloat = 72
-    private let amplitude: CGFloat = 108
     private let vSpacing: CGFloat = 128
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            Image("backg")
-                .resizable()
-                .ignoresSafeArea()
+            ParchmentBackground()
 
             VStack(spacing: 0) {
                 headerBar
 
                 ScrollView(.vertical, showsIndicators: false) {
                     ScrollViewReader { proxy in
-                        ZStack(alignment: .top) {
-                            pathCanvas
-                            nodesStack
+                        GeometryReader { geo in
+                            let w = max(geo.size.width, 320)
+                            let amp = min(132, w * 0.27)
+                            ZStack(alignment: .top) {
+                                pathCanvas(width: w, amplitude: amp)
+                                nodesStack(width: w, amplitude: amp)
+                            }
                         }
+                        .frame(height: canvasHeight)
                         .padding(.top, 16)
                         .padding(.bottom, 120)
                         .onAppear {
-                            let target = min(app.unlockedLevel, 15)
+                            let target = min(app.unlockedLevel, LevelData.allLevels.count)
                             proxy.scrollTo("node-\(target)", anchor: .center)
                         }
                     }
@@ -45,35 +45,50 @@ struct RoadmapView: View {
         .navigationBarHidden(true)
     }
 
+    private var totalLevels: Int { LevelData.allLevels.count }
+
     private var headerBar: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Journey")
-                .font(MTheme.luminari(size: 32))
-                .foregroundColor(.black)
+            HStack(alignment: .center) {
+                Text("Journey")
+                    .font(MTheme.luminari(size: 32, relativeTo: .largeTitle))
+                    .foregroundColor(MTheme.textPrimary)
+                Spacer()
+                SoundToggleButton()
+                    .environmentObject(app)
+            }
 
             HStack {
                 Text("PROGRESS")
-                    .font(MTheme.luminari(size: 14)).tracking(1.12)
-                    .foregroundColor(Color(hex: "#665C4B"))
+                    .font(MTheme.fraunces(size: 12, weight: .semibold, relativeTo: .caption1))
+                    .tracking(1.12)
+                    .foregroundColor(MTheme.textSubtle)
                 Spacer()
-                Text("\(Int(Double(app.completedLevels.count) / 15.0 * 100))%")
-                    .font(MTheme.luminari(size: 16)).tracking(1.28)
-                    .foregroundColor(Color(hex: "#665C4B"))
+                let pct = Int((Double(app.completedLevels.count) / Double(max(1, totalLevels))) * 100)
+                Text("\(app.completedLevels.count)/\(totalLevels)  ·  \(pct)%")
+                    .font(MTheme.fraunces(size: 12, weight: .medium, relativeTo: .caption1))
+                    .monospacedDigit()
+                    .foregroundColor(MTheme.textSubtle)
             }
 
             GeometryReader { g in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Color(hex: "#DDD5C8")).frame(height: 8)
-                    Capsule().fill(Color(hex: "#C15023"))
-                        .frame(width: g.size.width * CGFloat(app.completedLevels.count) / 15.0, height: 8)
+                    Capsule().fill(MTheme.trackBg).frame(height: 8)
+                    Capsule().fill(MTheme.accent)
+                        .frame(width: g.size.width * CGFloat(app.completedLevels.count) / CGFloat(max(1, totalLevels)), height: 8)
                 }
             }
             .frame(height: 8)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Journey progress")
+            .accessibilityValue("\(app.completedLevels.count) of \(totalLevels) levels completed")
         }
-        .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 14)
+        .padding(.horizontal, 20)
+        .padding(.top, 14)
+        .padding(.bottom, 14)
     }
 
-    private func xOffset(levelIndex: Int, width: CGFloat) -> CGFloat {
+    private func xOffset(levelIndex: Int, width: CGFloat, amplitude: CGFloat) -> CGFloat {
         let center = width / 2
         switch levelIndex % 4 {
         case 0: return center
@@ -84,160 +99,195 @@ struct RoadmapView: View {
         }
     }
 
-    private var canvasHeight: CGFloat { CGFloat(15) * vSpacing + 160 }
+    private var canvasHeight: CGFloat { CGFloat(totalLevels) * vSpacing + 120 }
 
-    private var pathCanvas: some View {
-        GeometryReader { geo in
-            let w = geo.size.width
-            Canvas { ctx, _ in
-                let reversed = (1...15).reversed().map { $0 }
-                for i in 0..<reversed.count - 1 {
-                    let fromLvl = reversed[i], toLvl = reversed[i + 1]
-                    let fromX = xOffset(levelIndex: 15 - fromLvl, width: w)
-                    let toX   = xOffset(levelIndex: 15 - toLvl,   width: w)
-                    let fromY = CGFloat(i) * vSpacing + nodeSize / 2 + 16
-                    let toY   = CGFloat(i + 1) * vSpacing + nodeSize / 2 + 16
+    private func pathCanvas(width w: CGFloat, amplitude: CGFloat) -> some View {
+        Canvas { ctx, _ in
+            let reversed = (1...totalLevels).reversed().map { $0 }
+            for i in 0..<reversed.count - 1 {
+                let fromLvl = reversed[i], toLvl = reversed[i + 1]
+                let fromX = xOffset(levelIndex: totalLevels - fromLvl, width: w, amplitude: amplitude)
+                let toX   = xOffset(levelIndex: totalLevels - toLvl,   width: w, amplitude: amplitude)
+                let fromY = CGFloat(i) * vSpacing + nodeSize / 2 + 16
+                let toY   = CGFloat(i + 1) * vSpacing + nodeSize / 2 + 16
 
-                    var path = Path()
-                    path.move(to: CGPoint(x: fromX, y: fromY))
-                    path.addCurve(
-                        to: CGPoint(x: toX, y: toY),
-                        control1: CGPoint(x: fromX, y: fromY + vSpacing * 0.42),
-                        control2: CGPoint(x: toX,   y: toY   - vSpacing * 0.42)
-                    )
-                    ctx.stroke(path, with: .color(Color(hex: "#7A4E2A").opacity(0.30)), style: StrokeStyle(lineWidth: 42, lineCap: .round))
-                    ctx.stroke(path, with: .color(Color(hex: "#A0714F")),               style: StrokeStyle(lineWidth: 34, lineCap: .round))
-                    ctx.stroke(path, with: .color(Color(hex: "#C49A6C").opacity(0.55)), style: StrokeStyle(lineWidth: 22, lineCap: .round))
-                    ctx.stroke(path, with: .color(Color(hex: "#7A4E2A").opacity(0.18)), style: StrokeStyle(lineWidth: 2,  lineCap: .round, dash: [5, 10]))
-                }
+                var path = Path()
+                path.move(to: CGPoint(x: fromX, y: fromY))
+                path.addCurve(
+                    to: CGPoint(x: toX, y: toY),
+                    control1: CGPoint(x: fromX, y: fromY + vSpacing * 0.42),
+                    control2: CGPoint(x: toX,   y: toY   - vSpacing * 0.42)
+                )
+                ctx.stroke(path, with: .color(MTheme.roadBase), style: StrokeStyle(lineWidth: 32, lineCap: .round))
+                ctx.stroke(path, with: .color(MTheme.roadThread.opacity(0.6)), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [6, 10]))
             }
-            .frame(width: w, height: canvasHeight)
         }
-        .frame(height: canvasHeight)
+        .frame(width: w, height: canvasHeight)
+        .accessibilityHidden(true)
     }
 
-    private var nodesStack: some View {
-        GeometryReader { geo in
-            let w = geo.size.width
-            let reversed = (1...15).reversed().map { $0 }
-            ZStack {
-                ForEach(0..<reversed.count, id: \.self) { i in
-                    let lvl = reversed[i]
-                    let x   = xOffset(levelIndex: 15 - lvl, width: w)
-                    let y   = CGFloat(i) * vSpacing + 16
+    private func nodesStack(width w: CGFloat, amplitude: CGFloat) -> some View {
+        let reversed = (1...totalLevels).reversed().map { $0 }
+        return ZStack {
+            ForEach(0..<reversed.count, id: \.self) { i in
+                let lvl = reversed[i]
+                let x   = xOffset(levelIndex: totalLevels - lvl, width: w, amplitude: amplitude)
+                let y   = CGFloat(i) * vSpacing + 16
 
-                    JourneyNode(
-                        levelId: lvl,
-                        isUnlocked: app.isLevelUnlocked(lvl),
-                        isCompleted: app.isLevelCompleted(lvl),
-                        isCurrent: lvl == app.unlockedLevel,
-                        color: (lvl == app.unlockedLevel) ? Color(hex: "#7A2E24") : levelColors[lvl - 1],
-                        nodeSize: nodeSize,
-                        templateName: LevelData.level(lvl).templateImageName
-                    )
-                    .environmentObject(app)
-                    .id("node-\(lvl)")
-                    .position(x: x, y: y + nodeSize / 2)
-                }
+                JourneyNode(
+                    level: LevelData.level(lvl),
+                    isUnlocked: app.isLevelUnlocked(lvl),
+                    isCompleted: app.isLevelCompleted(lvl),
+                    isCurrent: lvl == app.unlockedLevel,
+                    color: (lvl == app.unlockedLevel) ? Color(hex: "#7A2E24") : levelColors[lvl - 1],
+                    nodeSize: nodeSize
+                )
+                .environmentObject(app)
+                .id("node-\(lvl)")
+                .position(x: x, y: y + nodeSize / 2)
             }
-            .frame(width: w, height: canvasHeight)
         }
-        .frame(height: canvasHeight)
+        .frame(width: w, height: canvasHeight)
     }
 }
 
 struct JourneyNode: View {
     @EnvironmentObject private var app: AppState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    let levelId: Int
+    let level: LevelData.Level
     let isUnlocked: Bool
     let isCompleted: Bool
     let isCurrent: Bool
     let color: Color
     let nodeSize: CGFloat
-    let templateName: String
 
     @State private var showPlay = false
     @State private var pulse = false
 
+    private var accessibilitySummary: String {
+        let status: String
+        if isCompleted {
+            status = "completed"
+        } else if isCurrent {
+            status = "current level, unlocked"
+        } else if isUnlocked {
+            status = "unlocked"
+        } else {
+            status = "locked"
+        }
+        return "Level \(level.id), \(level.motifTitle), \(status)"
+    }
+
     var body: some View {
-        VStack(spacing: 2) {
+        Button {
+            guard isUnlocked else {
+                Haptics.notification(.warning)
+                return
+            }
+            SoundFX.playTap()
+            if reduceMotion {
+                showPlay.toggle()
+            } else {
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.68)) {
+                    showPlay.toggle()
+                }
+            }
+        } label: {
             ZStack {
                 if isCurrent {
                     Circle()
-                        .fill(
-                            RadialGradient(
-                                colors: [color.opacity(0.55), color.opacity(0.0)],
-                                center: .center,
-                                startRadius: 0,
-                                endRadius: nodeSize * 0.85
-                            )
-                        )
-                        .frame(width: nodeSize + 40, height: nodeSize + 40)
-                        .blur(radius: 8)
+                        .strokeBorder(MTheme.accent.opacity(pulse ? 0.85 : 0.45), lineWidth: 2)
+                        .frame(width: nodeSize + 44, height: nodeSize + 44)
+                        .scaleEffect(pulse ? 1.04 : 0.98)
+                    Circle()
+                        .strokeBorder(MTheme.accent.opacity(pulse ? 0.4 : 0.2), lineWidth: 1)
+                        .frame(width: nodeSize + 56, height: nodeSize + 56)
+                        .scaleEffect(pulse ? 1.06 : 0.98)
                 }
 
-                Image("levelCircle\(((levelId - 1) % 6) + 1)")
+                // Opaque stone backing on locked nodes prevents the road path from bleeding through.
+                if !isUnlocked {
+                    Circle()
+                        .fill(MTheme.lockedStone)
+                        .frame(width: nodeSize + 2, height: nodeSize + 2)
+                }
+
+                Image("levelCircle\(((level.id - 1) % 6) + 1)")
                     .resizable()
                     .scaledToFit()
                     .frame(width: nodeSize + 45, height: nodeSize + 45)
                     .saturation(isUnlocked ? 1.0 : 0.0)
-                    .opacity(isUnlocked ? 1.0 : 0.55)
-
-                Text("\(levelId)")
-                    .font(MTheme.luminari(size: 32))
-                    .foregroundColor(isUnlocked ? Color.black : Color(hex: "#9E9990"))
+                    .opacity(isUnlocked ? 1.0 : 0.72)
 
                 if isUnlocked {
-                    if isCompleted {
-                        Circle()
-                            .strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [4, 5]))
-                            .foregroundColor(Color(hex: "#1A1A1A").opacity(0.35))
-                            .frame(width: nodeSize - 10, height: nodeSize - 10)
-                    }
+                    Text("\(level.id)")
+                        .font(MTheme.fraunces(size: 26, weight: .semibold, relativeTo: .title2, maxScale: 1.35))
+                        .monospacedDigit()
+                        .foregroundColor(Color(hex: "#1A1009"))
+                } else {
+                    Image(systemName: "lock.fill")
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundColor(MTheme.lockedInk)
+                        .accessibilityHidden(true)
                 }
 
-                if !isUnlocked {
-                    VStack { HStack { Spacer()
-                        ZStack {
-                            Circle().fill(Color(hex: "#8A8480")).frame(width: 22, height: 22)
-                            Image(systemName: "lock.fill").font(.system(size: 10, weight: .bold)).foregroundColor(.white)
-                        }
-                    }; Spacer() }
-                    .frame(width: nodeSize, height: nodeSize).offset(x: 5, y: -5)
-                }
-
-                if isCompleted {
-                    VStack { HStack { Spacer()
-                        ZStack {
-                            Circle().fill(Color(hex: "#2A7A3B")).frame(width: 22, height: 22)
-                            Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundColor(.white)
-                        }
-                    }; Spacer() }
-                    .frame(width: nodeSize, height: nodeSize).offset(x: 5, y: -5)
+                if isUnlocked && isCompleted {
+                    Circle()
+                        .strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [4, 5]))
+                        .foregroundColor(Color(hex: "#1A1009").opacity(0.35))
+                        .frame(width: nodeSize - 10, height: nodeSize - 10)
+                    badge(icon: "checkmark", bg: MTheme.leaf)
                 }
             }
-            .onTapGesture {
-                guard isUnlocked else { return }
-                withAnimation(.spring(response: 0.3, dampingFraction: 0.68)) { showPlay.toggle() }
-            }
-            .onAppear { if isCurrent { pulse = true } }
-
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(accessibilitySummary)
+        .accessibilityHint(isUnlocked ? "Double tap to show Start button" : "Complete earlier levels to unlock")
+        .overlay(alignment: .bottom) {
             if showPlay && isUnlocked {
                 NavigationLink {
-                    LevelIntroView(level: LevelData.level(levelId))
+                    LevelIntroView(level: level)
                         .environmentObject(app)
                 } label: {
                     Text("Start")
-                        .font(MTheme.fraunces(size: 16))
-                        .tracking(0.5)
-                        .foregroundColor(Color(hex: "#F9F6F0"))
-                        .frame(width: 81, height: 38)
+                        .font(MTheme.fraunces(size: 15, weight: .semibold, relativeTo: .subheadline, maxScale: 1.35))
+                        .tracking(0.4)
+                        .foregroundColor(MTheme.onAccent)
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 9)
                         .background(Capsule().fill(MTheme.accent))
-                        .shadow(color: MTheme.accent.opacity(0.35), radius: 6, x: 0, y: 3)
+                        .shadow(color: MTheme.accent.opacity(0.3), radius: 6, x: 0, y: 3)
                 }
-                .transition(.scale(scale: 0.6).combined(with: .opacity))
+                .accessibilityLabel("Start Level \(level.id): \(level.motifTitle)")
+                .offset(y: 44)
+                .transition(reduceMotion ? .opacity : .scale(scale: 0.7).combined(with: .opacity))
             }
         }
+        .onAppear {
+            if isCurrent && !reduceMotion {
+                withAnimation(.easeInOut(duration: 1.8).repeatForever(autoreverses: true)) {
+                    pulse = true
+                }
+            }
+        }
+    }
+
+    private func badge(icon: String, bg: Color) -> some View {
+        VStack {
+            HStack {
+                Spacer()
+                ZStack {
+                    Circle().fill(bg).frame(width: 24, height: 24)
+                    Image(systemName: icon)
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundColor(.white)
+                }
+            }
+            Spacer()
+        }
+        .frame(width: nodeSize, height: nodeSize)
+        .offset(x: 6, y: -6)
+        .accessibilityHidden(true)
     }
 }

@@ -27,6 +27,7 @@ enum DrawTab: CaseIterable {
 }
 
 struct DrawTabButton: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let tab: DrawTab
     let isSelected: Bool
     let action: () -> Void
@@ -34,26 +35,28 @@ struct DrawTabButton: View {
 
     var body: some View {
         Button {
+            SoundFX.playTap()
             action()
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: tab.icon)
                     .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
                 Text(tab.label)
-                    .font(MTheme.luminari(size: 14))
+                    .font(MTheme.fraunces(size: 14, weight: isSelected ? .semibold : .medium, relativeTo: .subheadline, maxScale: 1.4))
             }
-            .foregroundColor(isSelected ? MTheme.accent : Color(hex: "#665C4B"))
+            .foregroundColor(isSelected ? MTheme.accent : MTheme.textSubtle)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 9)
             .background(
                 Capsule()
                     .fill(isSelected ? MTheme.selectedFill : Color.clear)
-                    .animation(.spring(response: 0.28, dampingFraction: 0.75), value: isSelected)
+                    .animation(reduceMotion ? .none : .spring(response: 0.28, dampingFraction: 0.75), value: isSelected)
             )
-            .scaleEffect(pressed ? 0.93 : 1.0)
-            .animation(.spring(response: 0.2, dampingFraction: 0.65), value: pressed)
+            .scaleEffect(pressed && !reduceMotion ? 0.94 : 1.0)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(tab == .draw ? "Draw mode" : "Assist mode, enables smoothing and mirror symmetry")
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
         .simultaneousGesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { _ in pressed = true }
@@ -63,6 +66,7 @@ struct DrawTabButton: View {
 }
 
 struct PressableButton<Label: View>: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var isPressed: Bool
     let action: () -> Void
     @ViewBuilder let label: () -> Label
@@ -74,8 +78,8 @@ struct PressableButton<Label: View>: View {
             label()
         }
         .buttonStyle(.plain)
-        .scaleEffect(isPressed ? 0.94 : 1.0)
-        .animation(.spring(response: 0.2, dampingFraction: 0.65), value: isPressed)
+        .scaleEffect(isPressed && !reduceMotion ? 0.94 : 1.0)
+        .animation(reduceMotion ? .none : .spring(response: 0.2, dampingFraction: 0.65), value: isPressed)
         .simultaneousGesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { _ in isPressed = true }
@@ -83,64 +87,119 @@ struct PressableButton<Label: View>: View {
         )
     }
 }
+
+struct SoundToggleButton: View {
+    @EnvironmentObject private var app: AppState
+
+    var body: some View {
+        Button {
+            app.soundEnabled.toggle()
+            Haptics.selection()
+        } label: {
+            Image(systemName: app.soundEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundColor(app.soundEnabled ? MTheme.textSecondary : MTheme.textMuted)
+                .frame(width: 44, height: 44)
+                .background(
+                    Circle()
+                        .fill(MTheme.surfacePill)
+                        .overlay(Circle().strokeBorder(MTheme.border.opacity(0.8), lineWidth: 1))
+                        .shadow(color: Color.black.opacity(0.05), radius: 3, x: 0, y: 1)
+                )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(app.soundEnabled ? "Mute audio" : "Unmute audio")
+        .accessibilityHint("Toggles ambient tanpura music and sound effects")
+    }
+}
+
 typealias BrushStrokeStyle = BrushStroke
 
 struct ZoomHUD: View {
     @ObservedObject var transform: CanvasTransform
     @Binding var zoomScale: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 4) {
             Button {
-                let next = max(transform.scale - 0.25, 0.75)
-                withAnimation(.spring(response: 0.25, dampingFraction: 0.8)) { transform.setScale(next) }
-                zoomScale = transform.scale
+                Haptics.selection()
+                let next = max(transform.scale - 0.25, transform.minScale)
+                applyScale(next)
             } label: {
                 Image(systemName: "minus")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.system(size: 14, weight: .semibold))
                     .foregroundColor(MTheme.ink)
-                    .frame(width: 28, height: 28)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-
-            Text(String(format: "%.1f", transform.scale))
-                .font(MTheme.luminari(size: 20))
-                .foregroundColor(Color(hex: "#1A1009"))
-                .frame(minWidth: 36)
-                .onTapGesture {
-                    withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) { transform.resetToIdentity() }
-                    zoomScale = 1.0
-                }
+            .accessibilityLabel("Zoom out")
 
             Button {
-                let next = min(transform.scale + 0.25, 5.0)
-                withAnimation(.spring(response: 0.25, dampingFraction: 0.8)) { transform.setScale(next) }
-                zoomScale = transform.scale
+                Haptics.impact(.soft)
+                transform.resetToIdentity(animated: !reduceMotion)
+                zoomScale = 1.0
             } label: {
-                Image(systemName: "plus")
-                    .font(.system(size: 16, weight: .semibold))
+                Text(String(format: "%.1f×", transform.scale))
+                    .font(MTheme.fraunces(size: 15, weight: .semibold, relativeTo: .subheadline, maxScale: 1.35))
+                    .monospacedDigit()
                     .foregroundColor(MTheme.ink)
-                    .frame(width: 28, height: 28)
+                    .frame(minWidth: 46, minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("Zoom \(Int((transform.scale * 100).rounded())) percent")
+            .accessibilityHint("Double tap to reset zoom to 100 percent")
 
-            Slider(value: Binding(
-                get: { transform.scale },
-                set: { newVal in
-                    transform.setScale(newVal)
-                    zoomScale = newVal
-                }
-            ), in: 0.75...3.0)
+            Button {
+                Haptics.selection()
+                let next = min(transform.scale + 0.25, transform.maxScale)
+                applyScale(next)
+            } label: {
+                Image(systemName: "plus")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(MTheme.ink)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Zoom in")
+
+            Slider(
+                value: Binding(
+                    get: { transform.scale },
+                    set: { newVal in
+                        transform.setScale(newVal)
+                        zoomScale = newVal
+                    }
+                ),
+                in: transform.minScale...transform.maxScale
+            )
             .tint(MTheme.accent)
-            .frame(width: 140)
+            .frame(minWidth: 90, maxWidth: 140)
+            .padding(.trailing, 8)
+            .accessibilityLabel("Canvas zoom level")
+            .accessibilityValue("\(Int((transform.scale * 100).rounded())) percent")
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 8)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 2)
         .background(
             Capsule()
-                .fill(Color(hex: "#FFF7E7"))
-                .overlay(Capsule().strokeBorder(Color(hex: "#E4D4BA"), lineWidth: 1))
-                .shadow(color: MTheme.ink.opacity(0.06), radius: 4, x: 0, y: 2)
+                .fill(MTheme.surfacePill)
+                .overlay(Capsule().strokeBorder(MTheme.surfaceFrame, lineWidth: 1))
+                .shadow(color: Color.black.opacity(0.06), radius: 4, x: 0, y: 2)
         )
+    }
+
+    private func applyScale(_ next: CGFloat) {
+        if reduceMotion {
+            transform.setScale(next)
+        } else {
+            withAnimation(.spring(response: 0.25, dampingFraction: 0.8)) {
+                transform.setScale(next)
+            }
+        }
+        zoomScale = transform.scale
     }
 }

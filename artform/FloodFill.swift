@@ -5,20 +5,21 @@ struct FloodFill {
 
     static func mask(
         boundary: UIImage,
+        templateBoundary: UIImage? = nil,
         tapPoint: CGPoint,
         canvasSize: CGSize,
         dilationRadius: Int = 3,
-        scale: CGFloat = 1
+        scale: CGFloat = 2
     ) -> UIImage? {
         guard let sourceCG = boundary.cgImage else { return nil }
 
         let w = sourceCG.width
         let h = sourceCG.height
-        guard w > 0, h > 0 else { return nil }
+        guard w > 0, h > 0, canvasSize.width > 0, canvasSize.height > 0 else { return nil }
 
         let bytesPerPixel = 4
         let bytesPerRow   = w * bytesPerPixel
-        var rgba = [UInt8](repeating: 255, count: h * bytesPerRow)
+        var rgba = [UInt8](repeating: 0, count: h * bytesPerRow)
 
         let rgbSpace = CGColorSpaceCreateDeviceRGB()
         guard let rgbaCtx = CGContext(
@@ -30,32 +31,67 @@ struct FloodFill {
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         ) else { return nil }
 
-        rgbaCtx.setFillColor(UIColor.white.cgColor)
-        rgbaCtx.fill(CGRect(x: 0, y: 0, width: w, height: h))
-
+        rgbaCtx.clear(CGRect(x: 0, y: 0, width: w, height: h))
         rgbaCtx.translateBy(x: 0, y: CGFloat(h))
         rgbaCtx.scaleBy(x: 1, y: -1)
         rgbaCtx.draw(sourceCG, in: CGRect(x: 0, y: 0, width: w, height: h))
 
+        // User ink boundary: any non-transparent ink pixel stops fill
         var isBound = [Bool](repeating: false, count: w * h)
         for y in 0..<h {
+            let rowBase = y * bytesPerRow
+            let outBase = y * w
             for x in 0..<w {
-                let base = y * bytesPerRow + x * bytesPerPixel
-                let r = Int(rgba[base])
-                let g = Int(rgba[base + 1])
-                let b = Int(rgba[base + 2])
+                let a = rgba[rowBase + x * bytesPerPixel + 3]
+                isBound[outBase + x] = a > 60
+            }
+        }
 
-                let lum = (r * 299 + g * 587 + b * 114) / 1000
-                isBound[y * w + x] = lum < 220
+        // Template outline boundary: detect dark low-saturation ink lines so colored regions stay fillable
+        if let templateCG = templateBoundary?.cgImage {
+            var tRgba = [UInt8](repeating: 255, count: h * bytesPerRow)
+            if let tCtx = CGContext(
+                data: &tRgba,
+                width: w, height: h,
+                bitsPerComponent: 8,
+                bytesPerRow: bytesPerRow,
+                space: rgbSpace,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) {
+                tCtx.setFillColor(UIColor.white.cgColor)
+                tCtx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+                tCtx.translateBy(x: 0, y: CGFloat(h))
+                tCtx.scaleBy(x: 1, y: -1)
+                tCtx.draw(templateCG, in: CGRect(x: 0, y: 0, width: w, height: h))
+
+                for y in 0..<h {
+                    let rowBase = y * bytesPerRow
+                    let outBase = y * w
+                    for x in 0..<w {
+                        if isBound[outBase + x] { continue }
+                        let base = rowBase + x * bytesPerPixel
+                        let r = Int(tRgba[base])
+                        let g = Int(tRgba[base + 1])
+                        let b = Int(tRgba[base + 2])
+                        let lum = (r * 299 + g * 587 + b * 114) / 1000
+                        let maxC = max(r, max(g, b))
+                        let minC = min(r, min(g, b))
+                        let chroma = maxC - minC
+                        // Only dark outlines (not saturated warm/yellow/red/green fills) act as walls
+                        if lum < 125 && chroma < 85 {
+                            isBound[outBase + x] = true
+                        }
+                    }
+                }
             }
         }
 
         let avgScale = (CGFloat(w) / max(canvasSize.width, 1) +
                         CGFloat(h) / max(canvasSize.height, 1)) / 2
-        let dr = max(1, Int(CGFloat(dilationRadius) * avgScale))
+        let dr = max(1, Int(CGFloat(dilationRadius) * avgScale * 0.6))
         dilateFast(&isBound, w: w, h: h, r: dr)
 
-        let scaleX = CGFloat(w) / max(canvasSize.width,  1)
+        let scaleX = CGFloat(w) / max(canvasSize.width, 1)
         let scaleY = CGFloat(h) / max(canvasSize.height, 1)
         let sx = Int(tapPoint.x * scaleX).clamped(to: 0..<w)
         let sy = Int(tapPoint.y * scaleY).clamped(to: 0..<h)
@@ -88,31 +124,29 @@ struct FloodFill {
     }
 
     private static func dilateFast(_ src: inout [Bool], w: Int, h: Int, r: Int) {
-
         var tmp = src
         for y in 0..<h {
             let row = y * w
             var run = 0
             for x in 0..<w {
-                if src[row+x] { run = r } else if run > 0 { tmp[row+x] = true; run -= 1 }
+                if src[row + x] { run = r } else if run > 0 { tmp[row + x] = true; run -= 1 }
             }
             run = 0
             for x in (0..<w).reversed() {
-                if src[row+x] { run = r } else if run > 0 { tmp[row+x] = true; run -= 1 }
+                if src[row + x] { run = r } else if run > 0 { tmp[row + x] = true; run -= 1 }
             }
         }
 
-        src = tmp
         var tmp2 = tmp
         for x in 0..<w {
             var run = 0
             for y in 0..<h {
-                let i = y*w+x
+                let i = y * w + x
                 if tmp[i] { run = r } else if run > 0 { tmp2[i] = true; run -= 1 }
             }
             run = 0
             for y in (0..<h).reversed() {
-                let i = y*w+x
+                let i = y * w + x
                 if tmp[i] { run = r } else if run > 0 { tmp2[i] = true; run -= 1 }
             }
         }
@@ -125,40 +159,47 @@ struct FloodFill {
             let row = y * w
             var run = 0
             for x in 0..<w {
-                if src[row+x] > 0 { run = r } else if run > 0 { tmp[row+x] = 255; run -= 1 }
+                if src[row + x] > 0 { run = r } else if run > 0 { tmp[row + x] = 255; run -= 1 }
             }
             run = 0
             for x in (0..<w).reversed() {
-                if src[row+x] > 0 { run = r } else if run > 0 { tmp[row+x] = 255; run -= 1 }
+                if src[row + x] > 0 { run = r } else if run > 0 { tmp[row + x] = 255; run -= 1 }
             }
         }
         src = tmp
         for x in 0..<w {
             var run = 0
             for y in 0..<h {
-                let i = y*w+x
+                let i = y * w + x
                 if tmp[i] > 0 { run = r } else if run > 0 { src[i] = 255; run -= 1 }
             }
             run = 0
             for y in (0..<h).reversed() {
-                let i = y*w+x
+                let i = y * w + x
                 if tmp[i] > 0 { run = r } else if run > 0 { src[i] = 255; run -= 1 }
             }
         }
     }
 
-    static func applyFill(mask: UIImage, fill: FillStyle, color: UIColor,
-                          size: CGSize, scale: CGFloat = 1) -> UIImage {
+    static func applyFill(
+        mask: UIImage,
+        fill: FillStyle,
+        color: UIColor,
+        size: CGSize,
+        scale: CGFloat = 2
+    ) -> UIImage {
         switch fill {
         case .solid:      return solidFill(mask: mask, color: color, size: size, scale: scale)
         case .dots:       return patternFill(mask: mask, tile: tile(.dots,       color: color, scale: scale), size: size, scale: scale)
         case .stripes:    return patternFill(mask: mask, tile: tile(.stripes,    color: color, scale: scale), size: size, scale: scale)
         case .crosshatch: return patternFill(mask: mask, tile: tile(.crosshatch, color: color, scale: scale), size: size, scale: scale)
+        case .waves:      return patternFill(mask: mask, tile: tile(.waves,      color: color, scale: scale), size: size, scale: scale)
+        case .checks:     return patternFill(mask: mask, tile: tile(.checks,     color: color, scale: scale), size: size, scale: scale)
         }
     }
 
-    static func merge(_ base: UIImage?, with add: UIImage, size: CGSize, scale: CGFloat = 1) -> UIImage {
-        rendered(size: size, scale: scale) { ctx in
+    static func merge(_ base: UIImage?, with add: UIImage, size: CGSize, scale: CGFloat = 2) -> UIImage {
+        rendered(size: size, scale: scale) { _ in
             base?.draw(in: CGRect(origin: .zero, size: size))
             add.draw(in: CGRect(origin: .zero, size: size))
         }
@@ -192,28 +233,63 @@ struct FloodFill {
         }
     }
 
+    static func tileImage(for kind: PatternKind, color: UIColor, scale: CGFloat = 2) -> UIImage {
+        tile(kind, color: color, scale: scale)
+    }
+
     private static func tile(_ kind: PatternKind, color: UIColor, scale: CGFloat) -> UIImage {
         let sz = CGSize(width: 24, height: 24)
         return rendered(size: sz, scale: scale) { ctx in
-            ctx.setStrokeColor(color.withAlphaComponent(0.82).cgColor)
-            ctx.setFillColor(color.withAlphaComponent(0.82).cgColor)
+            ctx.setStrokeColor(color.withAlphaComponent(0.84).cgColor)
+            ctx.setFillColor(color.withAlphaComponent(0.84).cgColor)
+            ctx.setLineCap(.round)
+            ctx.setLineJoin(.round)
             switch kind {
             case .dots:
                 for y in stride(from: CGFloat(4), through: 20, by: 8) {
                     for x in stride(from: CGFloat(4), through: 20, by: 8) {
-                        ctx.fillEllipse(in: CGRect(x: x, y: y, width: 3.5, height: 3.5))
+                        ctx.fillEllipse(in: CGRect(x: x, y: y, width: 3.2, height: 3.2))
                     }
                 }
             case .stripes:
-                ctx.setLineWidth(1.8)
+                ctx.setLineWidth(1.6)
                 for x in stride(from: CGFloat(-24), through: 48, by: 6) {
-                    ctx.move(to: CGPoint(x: x, y: 0)); ctx.addLine(to: CGPoint(x: x+24, y: 24)); ctx.strokePath()
+                    ctx.move(to: CGPoint(x: x, y: 0))
+                    ctx.addLine(to: CGPoint(x: x + 24, y: 24))
+                    ctx.strokePath()
                 }
             case .crosshatch:
-                ctx.setLineWidth(1.4)
+                ctx.setLineWidth(1.3)
                 for x in stride(from: CGFloat(-24), through: 48, by: 6) {
-                    ctx.move(to: CGPoint(x: x, y: 0));  ctx.addLine(to: CGPoint(x: x+24, y: 24)); ctx.strokePath()
-                    ctx.move(to: CGPoint(x: x, y: 24)); ctx.addLine(to: CGPoint(x: x+24, y: 0));  ctx.strokePath()
+                    ctx.move(to: CGPoint(x: x, y: 0))
+                    ctx.addLine(to: CGPoint(x: x + 24, y: 24))
+                    ctx.strokePath()
+                    ctx.move(to: CGPoint(x: x, y: 24))
+                    ctx.addLine(to: CGPoint(x: x + 24, y: 0))
+                    ctx.strokePath()
+                }
+            case .waves:
+                ctx.setLineWidth(1.5)
+                for yBase in stride(from: CGFloat(4), through: 20, by: 8) {
+                    ctx.move(to: CGPoint(x: 0, y: yBase))
+                    ctx.addCurve(
+                        to: CGPoint(x: 12, y: yBase),
+                        control1: CGPoint(x: 4, y: yBase - 3.5),
+                        control2: CGPoint(x: 8, y: yBase + 3.5)
+                    )
+                    ctx.addCurve(
+                        to: CGPoint(x: 24, y: yBase),
+                        control1: CGPoint(x: 16, y: yBase - 3.5),
+                        control2: CGPoint(x: 20, y: yBase + 3.5)
+                    )
+                    ctx.strokePath()
+                }
+            case .checks:
+                let cell: CGFloat = 6
+                for row in 0..<4 {
+                    for col in 0..<4 where (row + col) % 2 == 0 {
+                        ctx.fill(CGRect(x: CGFloat(col) * cell, y: CGFloat(row) * cell, width: cell, height: cell))
+                    }
                 }
             }
         }
@@ -234,17 +310,18 @@ struct FloodFill {
 
     private static func rendered(size: CGSize, scale: CGFloat, _ draw: (CGContext) -> Void) -> UIImage {
         let fmt = UIGraphicsImageRendererFormat()
-        fmt.scale = scale; fmt.opaque = false
+        fmt.scale = max(1, scale)
+        fmt.opaque = false
         return UIGraphicsImageRenderer(size: size, format: fmt).image { draw($0.cgContext) }
     }
 }
 
 enum FillStyle {
-    case solid, dots, stripes, crosshatch
+    case solid, dots, stripes, crosshatch, waves, checks
 }
 
 enum PatternKind {
-    case dots, stripes, crosshatch
+    case dots, stripes, crosshatch, waves, checks
 }
 
 extension Int {

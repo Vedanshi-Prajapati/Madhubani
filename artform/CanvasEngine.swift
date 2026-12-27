@@ -15,8 +15,8 @@ struct CanvasEngine {
         var strokeWidth: CGFloat = 3.2
         var eraserWidth: CGFloat = 16.0
         var doubleStrokeOffset: CGFloat = 4.0
-        var stabilizerOn: Bool = true
-        var symmetryOn: Bool = true
+        var stabilizerOn: Bool = false
+        var symmetryOn: Bool = false
         var gapTolerance: Int = 3
         var dilationRadius: Int = 5
         var boundaryIncludesTemplate: Bool = true
@@ -26,73 +26,108 @@ struct CanvasEngine {
         var snapRadius: CGFloat = 12.0
     }
 
+    struct LayerSnapshot {
+        let fill: UIImage?
+        let ink: UIImage?
+        let hasArtwork: Bool
+    }
+
+    static let maxUndoDepth = 25
+
     var config = Config()
 
     private(set) var fillLayer: UIImage? = nil
     private(set) var inkLayer: UIImage? = nil
     private(set) var templateBoundaryLayer: UIImage? = nil
+    private(set) var hasArtwork: Bool = false
 
-    private(set) var undoStack: [(UIImage?, UIImage?)] = []
-    private(set) var redoStack: [(UIImage?, UIImage?)] = []
+    private(set) var undoStack: [LayerSnapshot] = []
+    private(set) var redoStack: [LayerSnapshot] = []
 
     var canUndo: Bool { !undoStack.isEmpty }
     var canRedo: Bool { !redoStack.isEmpty }
 
-    mutating func setCanvasSize(_ size: CGSize) {
+    mutating func setCanvasSize(_ size: CGSize, scale: CGFloat = 2.0) {
+        guard size.width > 0, size.height > 0 else { return }
         if inkLayer == nil {
-            inkLayer  = blankImage(size: size)
-            fillLayer = blankImage(size: size)
+            inkLayer  = blankImage(size: size, scale: scale)
+            fillLayer = blankImage(size: size, scale: scale)
+            hasArtwork = false
         }
     }
 
-    mutating func setTemplateBoundary(from template: UIImage?, canvasSize: CGSize) {
-        guard config.boundaryIncludesTemplate, let template else {
-            templateBoundaryLayer = nil; return
+    /// Sets the template boundary aligned 1:1 with the visible ghost template (no hidden inset).
+    mutating func setTemplateBoundary(from template: UIImage?, canvasSize: CGSize, scale: CGFloat = 2.0) {
+        guard config.boundaryIncludesTemplate, let template,
+              canvasSize.width > 0, canvasSize.height > 0 else {
+            templateBoundaryLayer = nil
+            return
         }
         let rect = aspectFitRect(imageSize: template.size,
-                                 in: CGRect(origin: .zero, size: canvasSize)).insetBy(dx: 24, dy: 24)
-        templateBoundaryLayer = render(size: canvasSize) { ctx in
-            UIColor.clear.setFill()
+                                 in: CGRect(origin: .zero, size: canvasSize))
+        templateBoundaryLayer = render(size: canvasSize, scale: scale) { ctx in
+            UIColor.white.setFill()
             ctx.fill(CGRect(origin: .zero, size: canvasSize))
-            template.draw(in: rect, blendMode: .normal, alpha: 0.55)
+            template.draw(in: rect, blendMode: .normal, alpha: 1.0)
         }
     }
 
-    mutating func pushUndoSnapshot() {
-        undoStack.append((fillLayer, inkLayer))
+    func makeSnapshot() -> LayerSnapshot {
+        LayerSnapshot(fill: fillLayer, ink: inkLayer, hasArtwork: hasArtwork)
+    }
+
+    mutating func pushUndoSnapshot(_ snapshot: LayerSnapshot? = nil) {
+        undoStack.append(snapshot ?? makeSnapshot())
+        if undoStack.count > Self.maxUndoDepth {
+            undoStack.removeFirst(undoStack.count - Self.maxUndoDepth)
+        }
         redoStack.removeAll()
     }
 
     mutating func undo() {
         guard let last = undoStack.popLast() else { return }
-        redoStack.append((fillLayer, inkLayer))
-        fillLayer = last.0
-        inkLayer  = last.1
+        redoStack.append(makeSnapshot())
+        fillLayer  = last.fill
+        inkLayer   = last.ink
+        hasArtwork = last.hasArtwork
     }
 
     mutating func redo() {
         guard let last = redoStack.popLast() else { return }
-        undoStack.append((fillLayer, inkLayer))
-        fillLayer = last.0
-        inkLayer  = last.1
+        undoStack.append(makeSnapshot())
+        fillLayer  = last.fill
+        inkLayer   = last.ink
+        hasArtwork = last.hasArtwork
     }
 
-    mutating func clearAll(canvasSize: CGSize) {
+    mutating func clearAll(canvasSize: CGSize, scale: CGFloat = 2.0) {
+        guard hasArtwork else { return }
         pushUndoSnapshot()
-        inkLayer  = blankImage(size: canvasSize)
-        fillLayer = blankImage(size: canvasSize)
+        inkLayer   = blankImage(size: canvasSize, scale: scale)
+        fillLayer  = blankImage(size: canvasSize, scale: scale)
+        hasArtwork = false
     }
 
-    mutating func setFillLayer(_ image: UIImage?) {
+    mutating func setFillLayer(_ image: UIImage?, commitSnapshot: LayerSnapshot? = nil) {
+        if let snap = commitSnapshot {
+            pushUndoSnapshot(snap)
+        }
         fillLayer = image
+        if image != nil { hasArtwork = true }
     }
 
-    func renderedComposite() -> UIImage? {
+    func renderedComposite(scale: CGFloat = 2.0, backgroundColor: UIColor? = nil) -> UIImage? {
         guard let ink = inkLayer else { return nil }
         let size = ink.size
-        return render(size: size) { ctx in
-            UIColor.clear.setFill()
-            ctx.fill(CGRect(origin: .zero, size: size))
+        guard size.width > 0, size.height > 0 else { return nil }
+        return render(size: size, scale: scale) { ctx in
+            if let bg = backgroundColor {
+                bg.setFill()
+                ctx.fill(CGRect(origin: .zero, size: size))
+            } else {
+                UIColor.clear.setFill()
+                ctx.fill(CGRect(origin: .zero, size: size))
+            }
             fillLayer?.draw(in: CGRect(origin: .zero, size: size))
             ink.draw(in: CGRect(origin: .zero, size: size))
         }
@@ -100,176 +135,199 @@ struct CanvasEngine {
 
     func renderedCompositeUIImage() -> UIImage? { renderedComposite() }
 
-    func prepareFillData(canvasSize: CGSize) -> (UIImage, FillStyle, UIColor, Int, UIImage?)? {
+    func prepareFillData(canvasSize: CGSize, scale: CGFloat = 2.0) -> (UIImage, UIImage?, FillStyle, UIColor, Int, UIImage?, LayerSnapshot)? {
         guard let ink = inkLayer else { return nil }
-
-        let scale = UITraitCollection.current.displayScale
-        let fmt = UIGraphicsImageRendererFormat()
-        fmt.scale = scale
-        fmt.opaque = true
-
-        let boundary = UIGraphicsImageRenderer(size: canvasSize, format: fmt).image { _ in
-            UIColor.white.setFill()
-            UIRectFill(CGRect(origin: .zero, size: canvasSize))
-            if config.boundaryIncludesTemplate, let t = templateBoundaryLayer {
-                t.draw(in: CGRect(origin: .zero, size: canvasSize))
-            }
-            ink.draw(in: CGRect(origin: .zero, size: canvasSize))
-        }
 
         let fill: FillStyle
         switch (config.activeTool, config.pattern) {
-        case (.bucket, _):             fill = .solid
-        case (.pattern, .dots):        fill = .dots
-        case (.pattern, .stripes):     fill = .stripes
-        case (.pattern, .crosshatch):  fill = .crosshatch
-        case (.pattern, .waves):       fill = .stripes
-        case (.pattern, .checks):      fill = .crosshatch
-        default:                       fill = .solid
+        case (.bucket, _):            fill = .solid
+        case (.pattern, .dots):       fill = .dots
+        case (.pattern, .stripes):    fill = .stripes
+        case (.pattern, .crosshatch): fill = .crosshatch
+        case (.pattern, .waves):      fill = .waves
+        case (.pattern, .checks):     fill = .checks
+        default:                      fill = .solid
         }
 
-        return (boundary, fill, config.strokeColor, config.dilationRadius, fillLayer)
+        let templateBound = config.boundaryIncludesTemplate ? templateBoundaryLayer : nil
+        return (ink, templateBound, fill, config.strokeColor, config.dilationRadius, fillLayer, makeSnapshot())
     }
 
-    mutating func applyStroke(points: [CGPoint], canvasSize: CGSize) {
-        guard points.count >= 2 else { return }
-        pushUndoSnapshot()
-        let pts = processed(points: points, canvasSize: canvasSize)
+    /// Generates stroke paths (including true mirrored copy when symmetry is enabled).
+    func strokePolylines(from points: [CGPoint], canvasSize: CGSize) -> [[CGPoint]] {
+        guard !points.isEmpty else { return [] }
+        let primary = processed(points: points, canvasSize: canvasSize)
+        var sets: [[CGPoint]] = [primary]
+        if config.symmetryOn {
+            let midX = canvasSize.width / 2
+            let mirrored = primary.map { CGPoint(x: 2 * midX - $0.x, y: $0.y) }
+            sets.append(mirrored)
+        }
+        return sets
+    }
+
+    /// Computes final rendered sub-paths (handles double-stroke and wavy offsets).
+    func renderPaths(from points: [CGPoint], canvasSize: CGSize) -> [[CGPoint]] {
+        let bases = strokePolylines(from: points, canvasSize: canvasSize)
         if config.activeTool == .eraser {
-            inkLayer = eraseStroke(on: inkLayer, points: pts, size: canvasSize)
-            fillLayer = eraseStroke(on: fillLayer, points: pts, size: canvasSize)
+            return bases
+        }
+        var out: [[CGPoint]] = []
+        for base in bases {
+            switch (config.doubleStrokeOn, config.wavyStroke) {
+            case (false, false):
+                out.append(base)
+            case (false, true):
+                out.append(applyWave(to: base))
+            case (true, false):
+                let (l, r) = offsetPolylines(points: base, offset: config.doubleStrokeOffset)
+                out.append(l)
+                out.append(r)
+            case (true, true):
+                let (l, r) = offsetPolylines(points: base, offset: config.doubleStrokeOffset)
+                out.append(applyWave(to: l))
+                out.append(applyWave(to: r, phaseShift: .pi))
+            }
+        }
+        return out
+    }
+
+    mutating func applyStroke(
+        points: [CGPoint],
+        canvasSize: CGSize,
+        scale: CGFloat = 2.0,
+        pressureWidth: CGFloat? = nil
+    ) {
+        guard !points.isEmpty, canvasSize.width > 0, canvasSize.height > 0 else { return }
+        if inkLayer == nil {
+            setCanvasSize(canvasSize, scale: scale)
+        }
+        pushUndoSnapshot()
+
+        let normalized = points.count == 1 ? [points[0], points[0]] : points
+        let paths = renderPaths(from: normalized, canvasSize: canvasSize)
+        let activeWidth = pressureWidth ?? config.strokeWidth
+
+        if config.activeTool == .eraser {
+            inkLayer = erasePaths(on: inkLayer, paths: paths, size: canvasSize, scale: scale)
+            fillLayer = erasePaths(on: fillLayer, paths: paths, size: canvasSize, scale: scale)
             return
         }
-        switch (config.doubleStrokeOn, config.wavyStroke) {
-        case (false, false): inkLayer = drawSingleStroke(on: inkLayer, points: pts, size: canvasSize)
-        case (false, true):  inkLayer = drawSingleWavyStroke(on: inkLayer, points: pts, size: canvasSize)
-        case (true,  false): inkLayer = drawDoubleStroke(on: inkLayer, points: pts, size: canvasSize)
-        case (true,  true):  inkLayer = drawDoubleWavyStroke(on: inkLayer, points: pts, size: canvasSize)
-        }
+
+        inkLayer = drawPaths(on: inkLayer, paths: paths, size: canvasSize, scale: scale, width: activeWidth)
+        hasArtwork = true
     }
 
     private func processed(points: [CGPoint], canvasSize: CGSize) -> [CGPoint] {
         var pts = points
         if config.symmetryOn {
             let midX = canvasSize.width / 2
-            pts = pts.map { abs($0.x - midX) < 10 ? CGPoint(x: midX, y: $0.y) : $0 }
+            pts = pts.map { abs($0.x - midX) < 6 ? CGPoint(x: midX, y: $0.y) : $0 }
         }
-        if config.stabilizerOn {
-            pts = lowPassSmooth(pts, alpha: 0.22)
+        if config.stabilizerOn && pts.count > 2 {
+            pts = lowPassSmooth(pts, alpha: 0.28)
             pts = refineFolkShape(pts)
         }
         return pts
     }
 
-    private func eraseStroke(on base: UIImage?, points: [CGPoint], size: CGSize) -> UIImage? {
+    private func erasePaths(on base: UIImage?, paths: [[CGPoint]], size: CGSize, scale: CGFloat) -> UIImage? {
         guard let base else { return nil }
-        return render(size: size) { ctx in
+        return render(size: size, scale: scale) { ctx in
             base.draw(in: CGRect(origin: .zero, size: size))
             ctx.setBlendMode(.clear)
             ctx.setLineWidth(config.eraserWidth)
             ctx.setLineCap(.round)
             ctx.setLineJoin(.round)
-            ctx.beginPath()
-            ctx.move(to: points[0])
-            points.dropFirst().forEach { ctx.addLine(to: $0) }
-            ctx.strokePath()
+            for pts in paths {
+                poly(ctx, pts)
+            }
         }
     }
 
-    private func drawSingleStroke(on base: UIImage?, points: [CGPoint], size: CGSize) -> UIImage? {
-        render(size: size) { ctx in
+    private func drawPaths(on base: UIImage?, paths: [[CGPoint]], size: CGSize, scale: CGFloat, width: CGFloat) -> UIImage? {
+        render(size: size, scale: scale) { ctx in
             base?.draw(in: CGRect(origin: .zero, size: size))
-            styleCtx(ctx); ctx.beginPath(); ctx.move(to: points[0])
-            points.dropFirst().forEach { ctx.addLine(to: $0) }; ctx.strokePath()
+            styleCtx(ctx, width: width)
+            for pts in paths {
+                poly(ctx, pts)
+            }
         }
     }
 
-    private func drawSingleWavyStroke(on base: UIImage?, points: [CGPoint], size: CGSize) -> UIImage? {
-        let w = applyWave(to: points)
-        return render(size: size) { ctx in
-            base?.draw(in: CGRect(origin: .zero, size: size))
-            styleCtx(ctx); ctx.beginPath(); ctx.move(to: w[0])
-            w.dropFirst().forEach { ctx.addLine(to: $0) }; ctx.strokePath()
-        }
-    }
-
-    private func drawDoubleStroke(on base: UIImage?, points: [CGPoint], size: CGSize) -> UIImage? {
-        let (l, r) = offsetPolylines(points: points, offset: config.doubleStrokeOffset)
-        return render(size: size) { ctx in
-            base?.draw(in: CGRect(origin: .zero, size: size))
-            styleCtx(ctx); poly(ctx, l); poly(ctx, r)
-        }
-    }
-
-    private func drawDoubleWavyStroke(on base: UIImage?, points: [CGPoint], size: CGSize) -> UIImage? {
-        let (l, r) = offsetPolylines(points: points, offset: config.doubleStrokeOffset)
-        return render(size: size) { ctx in
-            base?.draw(in: CGRect(origin: .zero, size: size))
-            styleCtx(ctx)
-            poly(ctx, applyWave(to: l))
-            poly(ctx, applyWave(to: r, phaseShift: .pi))
-        }
-    }
-
-    private func styleCtx(_ ctx: CGContext) {
+    private func styleCtx(_ ctx: CGContext, width: CGFloat) {
         ctx.setStrokeColor(config.strokeColor.cgColor)
-        ctx.setLineWidth(config.strokeWidth)
+        ctx.setLineWidth(width)
         ctx.setLineCap(.round)
         ctx.setLineJoin(.round)
     }
 
     private func poly(_ ctx: CGContext, _ pts: [CGPoint]) {
-        guard pts.count >= 2 else { return }
-        ctx.beginPath(); ctx.move(to: pts[0])
-        pts.dropFirst().forEach { ctx.addLine(to: $0) }
+        guard let first = pts.first else { return }
+        ctx.beginPath()
+        ctx.move(to: first)
+        if pts.count == 1 {
+            ctx.addLine(to: first)
+        } else {
+            pts.dropFirst().forEach { ctx.addLine(to: $0) }
+        }
         ctx.strokePath()
     }
 
-    private func applyWave(to pts: [CGPoint], amplitude: CGFloat = 3.5,
-                            frequency: CGFloat = 0.25, phaseShift: CGFloat = 0) -> [CGPoint] {
+    func applyWave(
+        to pts: [CGPoint],
+        amplitude: CGFloat = 3.2,
+        frequency: CGFloat = 0.24,
+        phaseShift: CGFloat = 0
+    ) -> [CGPoint] {
         guard pts.count >= 2 else { return pts }
         return pts.enumerated().map { (i, p) in
             let t    = CGFloat(i) / CGFloat(max(pts.count - 1, 1))
-            let prev = pts[max(i-1, 0)], next = pts[min(i+1, pts.count-1)]
-            let dx = next.x - prev.x, dy = next.y - prev.y
-            let len = max(sqrt(dx*dx + dy*dy), 0.001)
+            let prev = pts[max(i - 1, 0)]
+            let next = pts[min(i + 1, pts.count - 1)]
+            let dx = next.x - prev.x
+            let dy = next.y - prev.y
+            let len = max(sqrt(dx * dx + dy * dy), 0.001)
             let wave = amplitude * sin(t * .pi * 2 * frequency * CGFloat(pts.count) + phaseShift)
-            return CGPoint(x: p.x + (-dy/len)*wave, y: p.y + (dx/len)*wave)
+            return CGPoint(x: p.x + (-dy / len) * wave, y: p.y + (dx / len) * wave)
         }
     }
 
-    private func blankImage(size: CGSize) -> UIImage {
-        render(size: size) { ctx in
+    private func blankImage(size: CGSize, scale: CGFloat) -> UIImage {
+        render(size: size, scale: scale) { ctx in
             UIColor.clear.setFill()
             ctx.fill(CGRect(origin: .zero, size: size))
         }
     }
 
-    private func render(size: CGSize, _ draw: (CGContext) -> Void) -> UIImage {
+    private func render(size: CGSize, scale: CGFloat, _ draw: (CGContext) -> Void) -> UIImage {
         let fmt = UIGraphicsImageRendererFormat()
-        fmt.scale = UITraitCollection.current.displayScale
+        fmt.scale = max(1, scale)
         fmt.opaque = false
         return UIGraphicsImageRenderer(size: size, format: fmt).image { draw($0.cgContext) }
     }
 
     private func aspectFitRect(imageSize: CGSize, in bounds: CGRect) -> CGRect {
         let ar = imageSize.width / max(imageSize.height, 1)
-        let br = bounds.width   / max(bounds.height,    1)
+        let br = bounds.width   / max(bounds.height, 1)
         if ar > br {
             let w = bounds.width, h = w / ar
-            return CGRect(x: bounds.minX, y: bounds.midY - h/2, width: w, height: h)
+            return CGRect(x: bounds.minX, y: bounds.midY - h / 2, width: w, height: h)
         } else {
             let h = bounds.height, w = h * ar
-            return CGRect(x: bounds.midX - w/2, y: bounds.minY, width: w, height: h)
+            return CGRect(x: bounds.midX - w / 2, y: bounds.minY, width: w, height: h)
         }
     }
 
     private func lowPassSmooth(_ points: [CGPoint], alpha: CGFloat) -> [CGPoint] {
         guard points.count > 2 else { return points }
-        var out = [points[0]], prev = points[0]
+        var out = [points[0]]
+        var prev = points[0]
         for p in points.dropFirst() {
-            let np = CGPoint(x: prev.x + alpha*(p.x - prev.x), y: prev.y + alpha*(p.y - prev.y))
-            out.append(np); prev = np
+            let np = CGPoint(x: prev.x + alpha * (p.x - prev.x),
+                             y: prev.y + alpha * (p.y - prev.y))
+            out.append(np)
+            prev = np
         }
         return out
     }
@@ -284,7 +342,6 @@ struct CanvasEngine {
         let diag = hypot(width, height)
         let closeDist = hypot(last.x - first.x, last.y - first.y)
 
-        // Closed loop -> smooth ellipse/circle
         if points.count >= 12, diag > 20, closeDist < max(24, diag * 0.22) {
             let cx = (minX + maxX) / 2, cy = (minY + maxY) / 2
             let rx = width / 2, ry = height / 2
@@ -295,7 +352,6 @@ struct CanvasEngine {
             }
         }
 
-        // Near-straight line -> crisp line
         let lineLen = hypot(last.x - first.x, last.y - first.y)
         if lineLen > 24 {
             let maxDev = points.map { p -> CGFloat in
@@ -310,16 +366,18 @@ struct CanvasEngine {
         return points
     }
 
-    private func offsetPolylines(points: [CGPoint], offset: CGFloat) -> ([CGPoint],[CGPoint]) {
+    private func offsetPolylines(points: [CGPoint], offset: CGFloat) -> ([CGPoint], [CGPoint]) {
         guard points.count >= 2 else { return (points, points) }
         var left: [CGPoint] = [], right: [CGPoint] = []
         for i in 0..<points.count {
-            let prev = points[max(i-1, 0)], next = points[min(i+1, points.count-1)]
-            let dx = next.x - prev.x, dy = next.y - prev.y
-            let len = max(sqrt(dx*dx + dy*dy), 0.001)
-            let nx = -dy/len, ny = dx/len
-            left.append(CGPoint(x:  points[i].x + nx*offset, y: points[i].y + ny*offset))
-            right.append(CGPoint(x: points[i].x - nx*offset, y: points[i].y - ny*offset))
+            let prev = points[max(i - 1, 0)]
+            let next = points[min(i + 1, points.count - 1)]
+            let dx = next.x - prev.x
+            let dy = next.y - prev.y
+            let len = max(sqrt(dx * dx + dy * dy), 0.001)
+            let nx = -dy / len, ny = dx / len
+            left.append(CGPoint(x:  points[i].x + nx * offset, y: points[i].y + ny * offset))
+            right.append(CGPoint(x: points[i].x - nx * offset, y: points[i].y - ny * offset))
         }
         return (left, right)
     }

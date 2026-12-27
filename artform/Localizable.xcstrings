@@ -1,0 +1,116 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Journey" : {
+      "localizations" : {
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "यात्रा" } }
+      }
+    },
+    "Gallery" : {
+      "localizations" : {
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "गैलरी" } }
+      }
+    },
+    "Create" : {
+      "localizations" : {
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "रचना" } }
+      }
+    },
+    "PROGRESS" : {
+      "localizations" : {
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "प्रगति" } }
+      }
+    },
+    "Start" : {
+      "localizations" : {
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "शुरू करें" } }
+      }
+    },
+    "START LEVEL" : {
+      "localizations" : {
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "स्तर शुरू करें" } }
+      }
+    },
+    "Welcome to" : {
+      "localizations" : {
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "स्वागत है" } }
+      }
+    },
+    "STEP INSIDE" : {
+      "localizations" : {
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "अंदर आएँ" } }
+      }
+    },
+    "Draw" : {
+      "localizations" : {
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "चित्रण" } }
+      }
+    },
+    "Assist" : {
+      "localizations" : {
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "सहायता" } }
+      }
+    },
+    "Complete" : {
+      "localizations" : {
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "पूर्ण" } }
+      }
+    },
+    "Completed" : {
+      "localizations" : {
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "पूर्ण हुआ" } }
+      }
+    },
+    "NEXT LEVEL" : {
+      "localizations" : {
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "अगला स्तर" } }
+      }
+    },
+    "BACK TO JOURNEY" : {
+      "localizations" : {
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "यात्रा पर लौटें" } }
+      }
+    },
+    "Save" : {
+      "localizations" : {
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "सहेजें" } }
+      }
+    },
+    "Share" : {
+      "localizations" : {
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "साझा करें" } }
+      }
+    },
+    "Delete" : {
+      "localizations" : {
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "हटाएँ" } }
+      }
+    },
+    "Cancel" : {
+      "localizations" : {
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "रद्द करें" } }
+      }
+    },
+    "Saved to Gallery" : {
+      "localizations" : {
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "गैलरी में सहेजा गया" } }
+      }
+    },
+    "Saved to Photos" : {
+      "localizations" : {
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "फ़ोटो में सहेजा गया" } }
+      }
+    },
+    "Your Canvas is Waiting" : {
+      "localizations" : {
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "आपका कैनवास प्रतीक्षा कर रहा है" } }
+      }
+    },
+    "Tools" : {
+      "localizations" : {
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "उपकरण" } }
+      }
+    }
+  },
+  "version" : "1.0"
+}

@@ -2,36 +2,52 @@ import SwiftUI
 
 struct RootFlow: View {
     @StateObject private var app = AppState()
-    @State private var isAppLoading = true
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         ZStack {
-            if isAppLoading {
-                LoaderOverlay()
-                    .onAppear {
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
-                            withAnimation(.easeOut(duration: 0.4)) {
-                                isAppLoading = false
-                            }
-                        }
-                    }
-            } else if app.didFinishOnboarding {
+            if app.didFinishOnboarding {
                 RootTabs()
                     .environmentObject(app)
                     .onAppear {
                         app.loadArtworks()
-                        SoundFX.startBackgroundMusic()
+                        if app.soundEnabled {
+                            SoundFX.startBackgroundMusic()
+                        }
                     }
             } else {
                 OnboardingView {
+                    SoundFX.playTap()
                     withAnimation(.easeOut(duration: 0.35)) {
                         app.didFinishOnboarding = true
                     }
                 }
             }
         }
-        .animation(.easeInOut(duration: 0.35), value: isAppLoading)
-        .animation(.easeInOut(duration: 0.35), value: app.didFinishOnboarding)
+        .animation(.easeInOut(duration: 0.3), value: app.didFinishOnboarding)
+        .onChange(of: scenePhase) { _, phase in
+            switch phase {
+            case .active:
+                if app.didFinishOnboarding && app.soundEnabled {
+                    SoundFX.startBackgroundMusic()
+                }
+            case .inactive, .background:
+                SoundFX.pauseBackgroundMusic()
+            @unknown default:
+                break
+            }
+        }
+        .alert(
+            "Notice",
+            isPresented: Binding(
+                get: { app.lastErrorMessage != nil },
+                set: { if !$0 { app.lastErrorMessage = nil } }
+            )
+        ) {
+            Button("OK", role: .cancel) { app.lastErrorMessage = nil }
+        } message: {
+            Text(app.lastErrorMessage ?? "")
+        }
     }
 }
 
@@ -39,12 +55,13 @@ struct RootTabs: View {
     @EnvironmentObject private var app: AppState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selectedTab: Int = 0
+    @State private var hideTabBar: Bool = false
     @Namespace private var tabNamespace
 
-    private let tabs: [(title: String, icon: String)] = [
-        ("Journey", "map"),
-        ("Gallery", "photo.on.rectangle"),
-        ("Create", "pencil.tip")
+    private let tabs: [(title: String, icon: String, selectedIcon: String)] = [
+        ("Journey", "map", "map.fill"),
+        ("Gallery", "photo.on.rectangle", "photo.on.rectangle.fill"),
+        ("Create", "pencil.tip", "pencil.tip")
     ]
 
     var body: some View {
@@ -68,142 +85,161 @@ struct RootTabs: View {
                     }
                 }
             }
+            .environment(\.hideFloatingTabBar, $hideTabBar)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            HStack(spacing: 4) {
-                ForEach(0..<tabs.count, id: \.self) { index in
-                    let isSelected = selectedTab == index
-                    Button {
-                        SoundFX.playTap()
-                        if reduceMotion {
-                            selectedTab = index
-                        } else {
-                            withAnimation(.easeInOut(duration: 0.2)) {
+            if !hideTabBar {
+                HStack(spacing: 4) {
+                    ForEach(0..<tabs.count, id: \.self) { index in
+                        let isSelected = selectedTab == index
+                        Button {
+                            guard selectedTab != index else { return }
+                            SoundFX.playTap()
+                            if reduceMotion {
                                 selectedTab = index
+                            } else {
+                                withAnimation(.spring(response: 0.28, dampingFraction: 0.8)) {
+                                    selectedTab = index
+                                }
+                            }
+                        } label: {
+                            VStack(spacing: 4) {
+                                Image(systemName: isSelected ? tabs[index].selectedIcon : tabs[index].icon)
+                                    .font(.system(size: 16, weight: isSelected ? .semibold : .regular))
+                                Text(tabs[index].title)
+                                    .font(MTheme.fraunces(size: 11, weight: isSelected ? .semibold : .regular, relativeTo: .caption2, maxScale: 1.35))
+                                    .lineLimit(1)
+                            }
+                            .foregroundColor(isSelected ? MTheme.accent : MTheme.textSecondary)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 8)
+                            .background {
+                                if isSelected {
+                                    Capsule()
+                                        .fill(MTheme.tabHighlight)
+                                        .matchedGeometryEffect(id: "activeTab", in: tabNamespace)
+                                }
                             }
                         }
-                    } label: {
-                        VStack(spacing: 4) {
-                            Image(systemName: tabs[index].icon)
-                                .font(.system(size: 16, weight: isSelected ? .semibold : .regular))
-                            Text(tabs[index].title)
-                                .font(MTheme.luminari(size: 10))
-                                .tracking(0.05)
-                        }
-                        .foregroundColor(Color(hex: "#72200A"))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
-                        .background {
-                            if isSelected {
-                                Capsule()
-                                    .fill(Color(hex: "#EEE4D1"))
-                                    .matchedGeometryEffect(id: "activeTab", in: tabNamespace)
-                            }
-                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(tabs[index].title)
+                        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
                     }
-                    .buttonStyle(.plain)
                 }
+                .padding(4)
+                .frame(maxWidth: 320)
+                .frame(minHeight: 64)
+                .background(
+                    Capsule()
+                        .fill(MTheme.surfacePill)
+                        .overlay(Capsule().strokeBorder(MTheme.border.opacity(0.45), lineWidth: 1))
+                        .shadow(color: Color.black.opacity(0.06), radius: 6, x: 0, y: 3)
+                )
+                .padding(.horizontal, 24)
+                .padding(.bottom, 10)
+                .transition(.opacity)
             }
-            .padding(4)
-            .frame(width: 296, height: 64)
-            .background(
-                Capsule()
-                    .fill(Color(hex: "#FFF7E7"))
-                    .shadow(color: Color.black.opacity(0.08), radius: 8, x: 0, y: 4)
-            )
-            .padding(.bottom, 12)
         }
+        .animation(reduceMotion ? .none : .easeInOut(duration: 0.2), value: hideTabBar)
     }
 }
 
 struct OnboardingView: View {
     let onDone: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var logoScale: CGFloat = 0.7
+    @State private var logoScale: CGFloat = 0.82
     @State private var logoOpacity: Double = 0
     @State private var textOpacity: Double = 0
     @State private var buttonOpacity: Double = 0
 
     var body: some View {
         ZStack {
-            Image("backg")
-                .resizable()
-                .ignoresSafeArea()
+            ParchmentBackground()
 
-            VStack(spacing: 0) {
-                Spacer()
+            GeometryReader { geo in
+                ScrollView {
+                    VStack(spacing: 0) {
+                        Spacer(minLength: 40)
 
-                ZStack {
-                    Circle()
-                        .fill(Color(hex: "#FEF1E1"))
+                        ZStack {
+                            Circle()
+                                .fill(MTheme.onboardingLogoBg)
+                                .frame(width: 213, height: 213)
+                            Image("logo")
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 180, height: 180)
+                        }
+                        .clipShape(Circle())
                         .frame(width: 213, height: 213)
-                    Image("logo")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 180, height: 180)
+                        .overlay(Circle().strokeBorder(MTheme.onboardingLogoRing, lineWidth: 3))
+                        .scaleEffect(logoScale)
+                        .opacity(logoOpacity)
+                        .accessibilityHidden(true)
+
+                        Spacer(minLength: 36)
+
+                        VStack(spacing: 6) {
+                            Text("Welcome to")
+                                .font(MTheme.luminari(size: 34, relativeTo: .largeTitle))
+                                .foregroundColor(MTheme.textPrimary)
+                            Text("Madhubani")
+                                .font(MTheme.luminari(size: 36, relativeTo: .largeTitle))
+                                .tracking(-0.5)
+                                .foregroundColor(MTheme.accent)
+                        }
+                        .multilineTextAlignment(.center)
+                        .opacity(textOpacity)
+
+                        Spacer(minLength: 18)
+
+                        Text("Enter a world where every line is a ritual and every color is nature.")
+                            .font(MTheme.fraunces(size: 20, relativeTo: .title3))
+                            .foregroundColor(MTheme.textSubtle)
+                            .multilineTextAlignment(.center)
+                            .lineSpacing(6)
+                            .padding(.horizontal, 28)
+                            .opacity(textOpacity)
+
+                        Spacer(minLength: 28)
+
+                        HStack(spacing: 20) {
+                            Rectangle().fill(MTheme.textSubtle.opacity(0.4)).frame(width: 56, height: 1)
+                            OnboardingFolkFlower()
+                                .stroke(MTheme.accent, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
+                                .frame(width: 26, height: 26)
+                            Rectangle().fill(MTheme.textSubtle.opacity(0.4)).frame(width: 56, height: 1)
+                        }
+                        .opacity(textOpacity)
+                        .accessibilityHidden(true)
+
+                        Spacer(minLength: 40)
+
+                        Button("STEP INSIDE", action: onDone)
+                            .buttonStyle(PrimaryCTAButtonStyle(maxWidth: 340))
+                            .padding(.horizontal, 28)
+                            .opacity(buttonOpacity)
+                            .padding(.bottom, 36)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: geo.size.height)
                 }
-                .clipShape(Circle())
-                .frame(width: 213, height: 213)
-                .overlay(Circle().strokeBorder(Color(hex: "#BB623F"), lineWidth: 3))
-                .scaleEffect(logoScale)
-                .opacity(logoOpacity)
-
-                Spacer().frame(height: 52)
-
-                VStack(spacing: 5) {
-                    Text("Welcome to")
-                        .font(MTheme.luminari(size: 34))
-                        .foregroundColor(Color(hex: "#171717"))
-                    Text("Madhubani")
-                        .font(MTheme.luminari(size: 36))
-                        .tracking(-0.5309)
-                        .foregroundColor(Color(hex: "#C15023"))
-                }
-                .opacity(textOpacity)
-
-                Spacer().frame(height: 18)
-
-                Text("Enter a world where every line is a\nritual and every color is nature.")
-                    .font(MTheme.fraunces(size: 20))
-                    .foregroundColor(Color(hex: "#525252"))
-                    .multilineTextAlignment(.center)
-                    .lineSpacing(6)
-                    .opacity(textOpacity)
-
-                Spacer().frame(height: 32)
-
-                HStack(spacing: 24) {
-                    Rectangle().fill(Color(hex: "#525252").opacity(0.5)).frame(width: 64, height: 1)
-                    OnboardingFolkFlower().fill(Color(hex: "#C15023")).frame(width: 24, height: 24)
-                    Rectangle().fill(Color(hex: "#525252").opacity(0.5)).frame(width: 64, height: 1)
-                }
-                .opacity(textOpacity)
-
-                Spacer()
-
-                Button(action: onDone) {
-                    Text("STEP INSIDE")
-                        .font(MTheme.fraunces(size: 14))
-                        .tracking(1)
-                        .foregroundColor(.white)
-                        .frame(width: 312, height: 56)
-                        .background(Color(hex: "#C15023"))
-                        .cornerRadius(8)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 8)
-                                .strokeBorder(Color.black.opacity(0.3), lineWidth: 2)
-                        )
-                }
-                .opacity(buttonOpacity)
-                .padding(.bottom, 44)
             }
         }
         .onAppear {
-            withAnimation(.spring(response: 0.8, dampingFraction: 0.72).delay(0.2)) {
-                logoScale = 1.0; logoOpacity = 1.0
+            if reduceMotion {
+                logoScale = 1.0
+                logoOpacity = 1.0
+                textOpacity = 1.0
+                buttonOpacity = 1.0
+            } else {
+                withAnimation(.spring(response: 0.65, dampingFraction: 0.78)) {
+                    logoScale = 1.0
+                    logoOpacity = 1.0
+                }
+                withAnimation(.easeOut(duration: 0.4).delay(0.2)) { textOpacity = 1.0 }
+                withAnimation(.easeOut(duration: 0.35).delay(0.35)) { buttonOpacity = 1.0 }
             }
-            withAnimation(.easeOut(duration: 0.6).delay(0.75)) { textOpacity = 1.0 }
-            withAnimation(.easeOut(duration: 0.5).delay(1.15)) { buttonOpacity = 1.0 }
         }
     }
 }
@@ -212,12 +248,20 @@ private struct OnboardingFolkFlower: Shape {
     func path(in rect: CGRect) -> Path {
         var path = Path()
         let cx = rect.midX, cy = rect.midY
-        let r = min(rect.width, rect.height) / 2
-        for i in 0..<6 {
-            let angle = Double(i) * .pi / 3
-            let x = cx + CGFloat(cos(angle)) * r * 0.5
-            let y = cy + CGFloat(sin(angle)) * r * 0.5
-            path.addEllipse(in: CGRect(x: x - r * 0.32, y: y - r * 0.32, width: r * 0.64, height: r * 0.64))
+        let r = min(rect.width, rect.height) * 0.48
+        let petalCount = 5
+        for i in 0..<petalCount {
+            let angle = (Double(i) * (2.0 * .pi / Double(petalCount))) - (.pi / 2.0)
+            let tipX = cx + CGFloat(cos(angle)) * r
+            let tipY = cy + CGFloat(sin(angle)) * r
+            let ctrlOffset: Double = 0.42
+            let c1X = cx + CGFloat(cos(angle - ctrlOffset)) * r * 0.68
+            let c1Y = cy + CGFloat(sin(angle - ctrlOffset)) * r * 0.68
+            let c2X = cx + CGFloat(cos(angle + ctrlOffset)) * r * 0.68
+            let c2Y = cy + CGFloat(sin(angle + ctrlOffset)) * r * 0.68
+            path.move(to: CGPoint(x: cx, y: cy))
+            path.addQuadCurve(to: CGPoint(x: tipX, y: tipY), control: CGPoint(x: c1X, y: c1Y))
+            path.addQuadCurve(to: CGPoint(x: cx, y: cy), control: CGPoint(x: c2X, y: c2Y))
         }
         return path
     }

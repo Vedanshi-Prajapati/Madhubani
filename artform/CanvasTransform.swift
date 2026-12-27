@@ -27,6 +27,24 @@ final class CanvasTransform: ObservableObject {
         clampOffset()
     }
 
+    /// Zooms smoothly anchored to the gesture midpoint in the canvas container's coordinate space.
+    func applyPinch(delta: CGFloat, anchor: CGPoint) {
+        let oldScale = scale
+        let newScale = clamped(oldScale * delta, in: minScale...maxScale)
+        guard oldScale > 0, newScale != oldScale else { return }
+        let ratio = newScale / oldScale
+        let cx = containerSize.width / 2
+        let cy = containerSize.height / 2
+        let dx = anchor.x - cx - offset.width
+        let dy = anchor.y - cy - offset.height
+        scale = newScale
+        offset = CGSize(
+            width: offset.width - dx * (ratio - 1),
+            height: offset.height - dy * (ratio - 1)
+        )
+        clampOffset()
+    }
+
     func applyDrag(_ translation: CGSize) {
         offset = CGSize(
             width: offset.width + translation.width,

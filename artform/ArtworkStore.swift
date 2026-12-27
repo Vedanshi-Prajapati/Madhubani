@@ -2,7 +2,10 @@ import Foundation
 import UIKit
 
 struct ArtworkStore {
-    enum StoreError: Error { case badURL }
+    enum StoreError: Error {
+        case badURL
+        case pngEncodingFailed
+    }
 
     private var baseURL: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -18,24 +21,21 @@ struct ArtworkStore {
 
     init() {
         try? FileManager.default.createDirectory(at: artworksDir, withIntermediateDirectories: true)
-        if !FileManager.default.fileExists(atPath: indexURL.path) {
-            try? Data("[]".utf8).write(to: indexURL)
+    }
+
+    /// Read-only fallback for migrating legacy pre-Core Data gallery index files.
+    func loadLegacyIndex() -> [Artwork] {
+        guard FileManager.default.fileExists(atPath: indexURL.path),
+              let data = try? Data(contentsOf: indexURL),
+              let decoded = try? JSONDecoder().decode([Artwork].self, from: data) else {
+            return []
         }
-    }
-
-    func saveIndex(_ items: [Artwork]) throws {
-        let data = try JSONEncoder().encode(items)
-        try data.write(to: indexURL, options: [.atomic])
-    }
-
-    func loadIndex() throws -> [Artwork] {
-        let data = try Data(contentsOf: indexURL)
-        return try JSONDecoder().decode([Artwork].self, from: data)
+        return decoded
     }
 
     func saveArtworkPNG(filename: String, image: UIImage) throws {
         let url = artworksDir.appendingPathComponent(filename)
-        guard let data = image.pngData() else { return }
+        guard let data = image.pngData() else { throw StoreError.pngEncodingFailed }
         try data.write(to: url, options: [.atomic])
     }
 

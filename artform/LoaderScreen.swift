@@ -5,11 +5,21 @@ private struct LottieView: UIViewRepresentable {
     var loopMode: LottieLoopMode = .loop
     var animationSpeed: CGFloat = 1.0
 
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
     func makeUIView(context: Context) -> LottieAnimationView {
         let view = LottieAnimationView()
-        Task {
+        view.loopMode = loopMode
+        view.animationSpeed = animationSpeed
+        view.contentMode = .scaleAspectFit
+        view.backgroundBehavior = .pauseAndRestore
+
+        let task = Task {
             do {
                 let file = try await DotLottieFile.named("loader", bundle: .main)
+                guard !Task.isCancelled else { return }
                 await MainActor.run {
                     view.loadAnimation(from: file)
                     view.loopMode = loopMode
@@ -17,6 +27,7 @@ private struct LottieView: UIViewRepresentable {
                     view.play()
                 }
             } catch {
+                guard !Task.isCancelled else { return }
                 if let animation = LottieAnimation.named("loader") {
                     await MainActor.run {
                         view.animation = animation
@@ -27,39 +38,38 @@ private struct LottieView: UIViewRepresentable {
                 }
             }
         }
-        view.loopMode = loopMode
-        view.animationSpeed = animationSpeed
-        view.contentMode = .scaleAspectFit
-        view.backgroundBehavior = .pauseAndRestore
+        context.coordinator.loadTask = task
         return view
     }
 
     func updateUIView(_ uiView: LottieAnimationView, context: Context) {}
-}
 
-struct LoaderOverlay: View {
-    var body: some View {
-        ZStack {
-            Image("backg").resizable().ignoresSafeArea()
-            LottieView(loopMode: .loop, animationSpeed: 1.0)
-                .frame(width: 200, height: 200)
-        }
+    static func dismantleUIView(_ uiView: LottieAnimationView, coordinator: Coordinator) {
+        coordinator.loadTask?.cancel()
+        uiView.stop()
+    }
+
+    final class Coordinator {
+        var loadTask: Task<Void, Never>?
     }
 }
 
-struct LevelLoadingView: View {
-    var onReady: () -> Void
+struct LoaderOverlay: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
-            Image("backg").resizable().ignoresSafeArea()
-            LottieView(loopMode: .loop, animationSpeed: 1.0)
-                .frame(width: 200, height: 200)
-        }
-        .onAppear {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
-                onReady()
+            ParchmentBackground()
+            if reduceMotion {
+                Image("logo")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 140, height: 140)
+            } else {
+                LottieView(loopMode: .loop, animationSpeed: 1.0)
+                    .frame(width: 200, height: 200)
             }
         }
+        .accessibilityLabel("Loading Madhubani")
     }
 }

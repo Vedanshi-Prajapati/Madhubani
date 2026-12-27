@@ -1,16 +1,4 @@
-
 import SwiftUI
-
-enum LevelMode: String, Codable {
-    case tracePNG
-}
-
-struct Level: Identifiable, Codable, Hashable {
-    let id: Int
-    let title: String
-    let templatePNG: String
-    let microTeach: String
-}
 
 enum ArtworkSource: String, Codable, Hashable {
     case level
@@ -25,10 +13,5 @@ struct Artwork: Identifiable, Codable, Hashable {
     let source: ArtworkSource
     let levelId: Int?
     let pngFilename: String
-}
-
-struct MadhubaniPalette: Identifiable {
-    let id = UUID()
-    let name: String
-    let colors: [UIColor]
+    var reflectionNote: String? = nil
 }

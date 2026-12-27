@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 extension Color {
     init(hex: UInt32, alpha: Double = 1.0) {
@@ -23,6 +24,27 @@ extension Color {
             self.init(hex: UInt32(value), alpha: alpha)
         }
     }
+
+    /// Adaptive light/dark color while preserving the established warm parchment palette in light mode.
+    static func adaptive(light: UInt32, dark: UInt32, alpha: Double = 1.0) -> Color {
+        Color(uiColor: UIColor { traits in
+            let hex = traits.userInterfaceStyle == .dark ? dark : light
+            let r = CGFloat((hex >> 16) & 0xFF) / 255.0
+            let g = CGFloat((hex >> 8) & 0xFF) / 255.0
+            let b = CGFloat(hex & 0xFF) / 255.0
+            return UIColor(red: r, green: g, blue: b, alpha: CGFloat(alpha))
+        })
+    }
+
+    func rgbHexKey() -> String {
+        let ui = UIColor(self)
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        ui.getRed(&r, green: &g, blue: &b, alpha: &a)
+        return String(format: "%02X%02X%02X",
+                      Int((r * 255).rounded()),
+                      Int((g * 255).rounded()),
+                      Int((b * 255).rounded()))
+    }
 }
 
 enum AppFontFamily {
@@ -31,17 +53,46 @@ enum AppFontFamily {
 }
 
 enum MTheme {
-    static let canvas = Color(hex: "#EDE3C3")
-    static let paper = Color(hex: "#F5EDD6")
-    static let ink = Color(hex: "#1A1009")
-    static let border = Color(hex: "#C9A96E")
-    static let accent = Color(hex: "#C15023")
-    static let selectedFill = Color(hex: "#F0D9A8")
+    // Core established brand & heritage colors
+    static let canvas       = Color.adaptive(light: 0xEDE3C3, dark: 0x1D1610)
+    static let paper        = Color.adaptive(light: 0xF5EDD6, dark: 0x2A2018)
+    static let surfaceCard  = Color.adaptive(light: 0xFBFCF8, dark: 0x33281E)
+    static let surfacePill  = Color.adaptive(light: 0xFFF7E7, dark: 0x35291F)
+    static let surfaceFrame = Color.adaptive(light: 0xE3D2AC, dark: 0x4E3D2B)
+    static let ink          = Color.adaptive(light: 0x1A1009, dark: 0xF5EDD6)
+    static let textPrimary  = Color.adaptive(light: 0x171717, dark: 0xF7F0DE)
+    static let textSecondary = Color.adaptive(light: 0x72200A, dark: 0xF0C79E)
+    /// Darkened warm ochre for >= 4.5:1 WCAG AA contrast on parchment cards.
+    static let textMuted    = Color.adaptive(light: 0x765331, dark: 0xCCB08F)
+    static let textSubtle   = Color.adaptive(light: 0x5A4F3E, dark: 0xC6B79F)
+    static let border       = Color.adaptive(light: 0xC9A96E, dark: 0x7A6242)
+    static let accent       = Color.adaptive(light: 0xC15023, dark: 0xD96A3B)
+    static let selectedFill = Color.adaptive(light: 0xF0D9A8, dark: 0x56412B)
+    static let tabHighlight = Color.adaptive(light: 0xEEE4D1, dark: 0x493A2B)
+    static let trackBg      = Color.adaptive(light: 0xDDD5C8, dark: 0x3E3228)
 
     static let terracotta = Color(hex: "#B5451B")
-    static let mustard = Color(hex: "#D4960A")
-    static let leaf = Color(hex: "#3A6B35")
-    static let rose = Color(hex: "#A8304A")
+    static let mustard    = Color(hex: "#D4960A")
+    static let leaf       = Color(hex: "#3A6B35")
+    static let rose       = Color(hex: "#A8304A")
+
+    // Semantic tokens for adaptive light/dark UI elements
+    static let onAccent           = Color(hex: "#F9F6F0")
+    static let onboardingLogoBg   = Color.adaptive(light: 0xFEF1E1, dark: 0x35291F)
+    static let onboardingLogoRing = Color.adaptive(light: 0xBB623F, dark: 0xD96A3B)
+    static let lockedStone        = Color.adaptive(light: 0xCFC8BC, dark: 0x3B342D)
+    static let lockedInk          = Color.adaptive(light: 0x4F4A42, dark: 0xC6B79F)
+    static let lockedBadge        = Color.adaptive(light: 0x5E5852, dark: 0x5E564E)
+    static let roadBase           = Color.adaptive(light: 0xA0714F, dark: 0x6E4B33)
+    static let roadThread         = Color.adaptive(light: 0xF5EDD6, dark: 0xC9A96E)
+
+    // Shared layout tokens
+    static let floatingTabBarClearance: CGFloat = 92
+    static let radiusControl: CGFloat = 8
+    static let radiusCard: CGFloat = 14
+
+    /// Paper canvas surface (stays bright warm white in light mode so folk pigments read authentically).
+    static let artworkCanvas = Color(hex: "#FBFCF8")
 
     static func font(
         _ family: AppFontFamily = .sourceSerif,
@@ -55,15 +106,22 @@ enum MTheme {
         UIFont.familyNames.first { $0.localizedCaseInsensitiveContains("fraunces") }
     }()
 
-    static func luminari(size: CGFloat) -> Font {
-        let scaledSize = min(UIFontMetrics.default.scaledValue(for: size), size * 1.35)
+    static func luminari(size: CGFloat, relativeTo textStyle: UIFont.TextStyle = .title2, maxScale: CGFloat = 1.9) -> Font {
+        let metrics = UIFontMetrics(forTextStyle: textStyle)
+        let scaledSize = min(metrics.scaledValue(for: size), size * maxScale)
         if UIFont(name: "Luminari-Regular", size: scaledSize) != nil {
             return .custom("Luminari-Regular", fixedSize: scaledSize)
         }
         return .custom("Luminari", fixedSize: scaledSize)
     }
 
-    static func fraunces(size: CGFloat, weight: Font.Weight = .regular, italic: Bool = false) -> Font {
+    static func fraunces(
+        size: CGFloat,
+        weight: Font.Weight = .regular,
+        italic: Bool = false,
+        relativeTo textStyle: UIFont.TextStyle = .body,
+        maxScale: CGFloat = 2.0
+    ) -> Font {
         let wght: Double = {
             switch weight {
             case .black, .heavy: return 900
@@ -77,8 +135,9 @@ enum MTheme {
            let baseName = UIFont.fontNames(forFamilyName: family).first(where: {
                italic ? $0.localizedCaseInsensitiveContains("italic") : !$0.localizedCaseInsensitiveContains("italic")
            }) ?? UIFont.fontNames(forFamilyName: family).first {
-            let scaledSize = min(UIFontMetrics.default.scaledValue(for: size), size * 1.35)
-            // OpenType variation axes matching Figma: SOFT = 0, WONK = 1, wght = requested weight
+            let metrics = UIFontMetrics(forTextStyle: textStyle)
+            let scaledSize = min(metrics.scaledValue(for: size), size * maxScale)
+            // OpenType variation axes matching established identity: SOFT = 0, WONK = 1, wght = requested weight
             let desc = UIFontDescriptor(fontAttributes: [
                 .name: baseName,
                 UIFontDescriptor.AttributeName(rawValue: kCTFontVariationAttribute as String): [
@@ -96,6 +155,46 @@ enum MTheme {
     static let body: Font = MFonts.make(family: .sfPro, size: 15, weight: .regular)
 }
 
+/// Unified primary call-to-action button style: clean terracotta fill without heavy dark borders.
+struct PrimaryCTAButtonStyle: ButtonStyle {
+    var maxWidth: CGFloat? = .infinity
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(MTheme.fraunces(size: 15, weight: .semibold, relativeTo: .headline, maxScale: 1.4))
+            .tracking(0.8)
+            .foregroundColor(MTheme.onAccent)
+            .frame(maxWidth: maxWidth)
+            .frame(minHeight: 52)
+            .background(
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(MTheme.accent)
+            )
+            .opacity(configuration.isPressed ? 0.88 : 1.0)
+            .scaleEffect(configuration.isPressed ? 0.985 : 1.0)
+            .animation(.easeOut(duration: 0.14), value: configuration.isPressed)
+    }
+}
+
+/// Visual chrome matching PrimaryCTAButtonStyle for NavigationLink labels.
+struct PrimaryCTALabel<Content: View>: View {
+    var maxWidth: CGFloat? = .infinity
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        content()
+            .font(MTheme.fraunces(size: 15, weight: .semibold, relativeTo: .headline, maxScale: 1.4))
+            .tracking(0.8)
+            .foregroundColor(MTheme.onAccent)
+            .frame(maxWidth: maxWidth)
+            .frame(minHeight: 52)
+            .background(
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(MTheme.accent)
+            )
+    }
+}
+
 enum MFonts {
     static func make(
         family: AppFontFamily,
@@ -109,9 +208,60 @@ enum MFonts {
             return .system(size: size, weight: weight, design: .default)
         }
     }
+}
 
-    private static func sourceSerifName(for weight: Font.Weight) -> String {
-        return "Fraunces"
+/// Shared parchment backdrop that scales cleanly across iPhone, iPad, Landscape, and Dark Mode.
+struct ParchmentBackground: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack {
+                Image("backg")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: geo.size.width, height: geo.size.height)
+                    .clipped()
+
+                if colorScheme == .dark {
+                    Color(hex: "#18110B").opacity(0.84)
+                }
+            }
+        }
+        .ignoresSafeArea()
+    }
+}
+
+// Environment key allowing pushed child screens to cleanly hide the floating tab bar.
+private struct TabBarVisibilityKey: EnvironmentKey {
+    static let defaultValue: Binding<Bool> = .constant(false)
+}
+
+extension EnvironmentValues {
+    var hideFloatingTabBar: Binding<Bool> {
+        get { self[TabBarVisibilityKey.self] }
+        set { self[TabBarVisibilityKey.self] = newValue }
+    }
+}
+
+extension View {
+    func hidesFloatingTabBar(_ hidden: Bool = true) -> some View {
+        modifier(HideFloatingTabBarModifier(hidden: hidden))
+    }
+}
+
+private struct HideFloatingTabBarModifier: ViewModifier {
+    let hidden: Bool
+    @Environment(\.hideFloatingTabBar) private var hideBinding
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear {
+                if hidden { hideBinding.wrappedValue = true }
+            }
+            .onDisappear {
+                if hidden { hideBinding.wrappedValue = false }
+            }
     }
 }
 
@@ -128,63 +278,89 @@ enum ColorTheme: CaseIterable {
     }
 }
 
+struct PigmentSwatch: Identifiable {
+    let id: String
+    let name: String
+    let color: Color
+
+    init(name: String, hex: String) {
+        self.id = "\(name)-\(hex)"
+        self.name = name
+        self.color = Color(hex: hex)
+    }
+}
+
 struct MadhubaniPalettes {
-    static func colors(for theme: ColorTheme) -> [Color] {
+    static func swatches(for theme: ColorTheme) -> [PigmentSwatch] {
         switch theme {
         case .classic:
             return [
-                Color(hex: "#C0392B"),
-                Color(hex: "#E8A020"),
-                Color(hex: "#2E7D32"),
-                Color(hex: "#283593"),
-                Color(hex: "#1A1009"),
-                Color(hex: "#F4890A"),
-                Color(hex: "#DEB824"),
-                Color(hex: "#7B1830"),
-                Color(hex: "#00695C"),
-                Color(hex: "#6D4C1F"),
-                Color(hex: "#F5EDD6")
+                PigmentSwatch(name: "Sindoor Red", hex: "#C0392B"),
+                PigmentSwatch(name: "Turmeric Gold", hex: "#E8A020"),
+                PigmentSwatch(name: "Peepal Green", hex: "#2E7D32"),
+                PigmentSwatch(name: "Royal Indigo", hex: "#283593"),
+                PigmentSwatch(name: "Kohl Ink", hex: "#1A1009"),
+                PigmentSwatch(name: "Marigold", hex: "#F4890A"),
+                PigmentSwatch(name: "Ochre Yellow", hex: "#DEB824"),
+                PigmentSwatch(name: "Alta Crimson", hex: "#7B1830"),
+                PigmentSwatch(name: "Peacock Teal", hex: "#00695C"),
+                PigmentSwatch(name: "Bark Brown", hex: "#6D4C1F"),
+                PigmentSwatch(name: "Rice Cream", hex: "#F5EDD6")
             ]
         case .earthy:
             return [
-                Color(hex: "#C1440E"),
-                Color(hex: "#A05C3B"),
-                Color(hex: "#C8922A"),
-                Color(hex: "#6B7C45"),
-                Color(hex: "#D9C5A0"),
-                Color(hex: "#3D3D3D"),
-                Color(hex: "#5C3A1E"),
-                Color(hex: "#4A7C74"),
-                Color(hex: "#9B3A1A"),
-                Color(hex: "#EDE0C4")
+                PigmentSwatch(name: "Terracotta", hex: "#C1440E"),
+                PigmentSwatch(name: "Clay Sienna", hex: "#A05C3B"),
+                PigmentSwatch(name: "Mustard Earth", hex: "#C8922A"),
+                PigmentSwatch(name: "Moss Leaf", hex: "#6B7C45"),
+                PigmentSwatch(name: "Sandstone", hex: "#D9C5A0"),
+                PigmentSwatch(name: "Charcoal", hex: "#3D3D3D"),
+                PigmentSwatch(name: "Tamarind", hex: "#5C3A1E"),
+                PigmentSwatch(name: "River Slate", hex: "#4A7C74"),
+                PigmentSwatch(name: "Brick Red", hex: "#9B3A1A"),
+                PigmentSwatch(name: "Linen", hex: "#EDE0C4")
             ]
         case .indigoNight:
             return [
-                Color(hex: "#1A1B6B"),
-                Color(hex: "#0D1B3E"),
-                Color(hex: "#4A5568"),
-                Color(hex: "#F0E6C8"),
-                Color(hex: "#B8973C"),
-                Color(hex: "#1B6B6A"),
-                Color(hex: "#6B2D5E"),
-                Color(hex: "#0C0C14"),
-                Color(hex: "#3A6186"),
-                Color(hex: "#9BA3B2")
+                PigmentSwatch(name: "Deep Indigo", hex: "#1A1B6B"),
+                PigmentSwatch(name: "Midnight Blue", hex: "#0D1B3E"),
+                PigmentSwatch(name: "Monsoon Gray", hex: "#4A5568"),
+                PigmentSwatch(name: "Moon Cream", hex: "#F0E6C8"),
+                PigmentSwatch(name: "Antique Gold", hex: "#B8973C"),
+                PigmentSwatch(name: "Forest Teal", hex: "#1B6B6A"),
+                PigmentSwatch(name: "Lotus Plum", hex: "#6B2D5E"),
+                PigmentSwatch(name: "Night Ink", hex: "#0C0C14"),
+                PigmentSwatch(name: "River Blue", hex: "#3A6186"),
+                PigmentSwatch(name: "Mist Silver", hex: "#9BA3B2")
             ]
         case .festive:
             return [
-                Color(hex: "#E31E24"),
-                Color(hex: "#E91E8C"),
-                Color(hex: "#F47920"),
-                Color(hex: "#F8C300"),
-                Color(hex: "#78BE20"),
-                Color(hex: "#0077B6"),
-                Color(hex: "#7B2FBE"),
-                Color(hex: "#00B4D8"),
-                Color(hex: "#F4A500"),
-                Color(hex: "#1A1009"),
-                Color(hex: "#FAFAF0")
+                PigmentSwatch(name: "Kumkum Red", hex: "#E31E24"),
+                PigmentSwatch(name: "Gulal Pink", hex: "#E91E8C"),
+                PigmentSwatch(name: "Saffron", hex: "#F47920"),
+                PigmentSwatch(name: "Haldi Yellow", hex: "#F8C300"),
+                PigmentSwatch(name: "Parrot Green", hex: "#78BE20"),
+                PigmentSwatch(name: "Krishna Blue", hex: "#0077B6"),
+                PigmentSwatch(name: "Jamun Purple", hex: "#7B2FBE"),
+                PigmentSwatch(name: "Lagoon Cyan", hex: "#00B4D8"),
+                PigmentSwatch(name: "Kesariya", hex: "#F4A500"),
+                PigmentSwatch(name: "Kohl Ink", hex: "#1A1009"),
+                PigmentSwatch(name: "Chalk White", hex: "#FAFAF0")
             ]
         }
+    }
+
+    static func colors(for theme: ColorTheme) -> [Color] {
+        swatches(for: theme).map(\.color)
+    }
+
+    static func name(for color: Color) -> String {
+        let key = color.rgbHexKey()
+        for theme in ColorTheme.allCases {
+            if let match = swatches(for: theme).first(where: { $0.color.rgbHexKey() == key }) {
+                return match.name
+            }
+        }
+        return "Custom Pigment"
     }
 }
