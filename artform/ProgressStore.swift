@@ -32,14 +32,14 @@ final class ProgressStore: ObservableObject {
 
         db.upsertProgress(levelId: levelId + 1) { entity in
             entity.isUnlocked = true
-            entity.isCompleted = entity.isCompleted
+            if entity.value(forKey: "isCompleted") == nil { entity.isCompleted = false }
         }
     }
 
     func markUnlocked(levelId: Int) {
         db.upsertProgress(levelId: levelId) { entity in
             entity.isUnlocked = true
-            entity.isCompleted = entity.isCompleted
+            if entity.value(forKey: "isCompleted") == nil { entity.isCompleted = false }
         }
     }
 
