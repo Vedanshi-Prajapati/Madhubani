@@ -18,12 +18,11 @@ struct GalleryView: View {
                         .frame(width: 263, height: 250)
                     VStack(spacing: 12) {
                         Text("Your Canvas is Waiting")
-                            .font(MTheme.fraunces(size: 24, weight: .bold))
-                            .tracking(-0.44)
+                            .font(MTheme.luminari(size: 24))
+                            .tracking(-0.4395)
                             .foregroundColor(Color(hex: "#121212"))
                         Text("Complete a level to hang your first artwork here. Every master began with a single line.")
-                            .font(.custom("Fraunces", size: 16))
-                            .italic()
+                            .font(MTheme.fraunces(size: 16))
                             .tracking(0.48)
                             .foregroundColor(Color(hex: "#72200A"))
                             .multilineTextAlignment(.center)
@@ -54,11 +53,11 @@ struct GalleryView: View {
 
                                 VStack(alignment: .leading, spacing: 6) {
                                     Text(art.title)
-                                        .font(MTheme.fraunces(size: 20, weight: .semibold))
+                                        .font(MTheme.luminari(size: 20))
                                         .foregroundColor(Color(hex: "#171717"))
 
                                     Text(art.createdAt.formatted(date: .abbreviated, time: .shortened))
-                                        .font(.custom("Fraunces", size: 13))
+                                        .font(MTheme.fraunces(size: 13))
                                         .foregroundColor(Color(hex: "#72200A"))
                                 }
                                 Spacer()
@@ -81,7 +80,7 @@ struct GalleryView: View {
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Text("Gallery")
-                    .font(MTheme.fraunces(size: 32, weight: .bold))
+                    .font(MTheme.luminari(size: 32))
             }
         }
     }
@@ -152,12 +151,12 @@ struct ArtworkDetailView: View {
 
                     VStack(spacing: 6) {
                         Text(art.title)
-                            .font(MTheme.fraunces(size: 24, weight: .bold))
-                            .foregroundColor(MTheme.ink)
+                            .font(MTheme.luminari(size: 28))
+                            .foregroundColor(Color(hex: "#262626"))
 
                         Text(art.createdAt.formatted(date: .long, time: .shortened))
-                            .font(.custom("Fraunces", size: 14))
-                            .foregroundColor(Color(hex: "#665C4B"))
+                            .font(MTheme.fraunces(size: 16))
+                            .foregroundColor(Color(hex: "#72200A"))
                     }
                     .frame(maxWidth: .infinity)
                     .padding(16)
@@ -167,7 +166,7 @@ struct ArtworkDetailView: View {
                     if let note = UserDefaults.standard.string(forKey: "reflection_\(art.id.uuidString)"),
                        !note.isEmpty {
                         Text("“\(note)”")
-                            .font(MTheme.fraunces(size: 16, italic: true))
+                            .font(MTheme.fraunces(size: 16))
                             .tracking(0.32)
                             .foregroundColor(Color(hex: "#72200A"))
                             .multilineTextAlignment(.center)

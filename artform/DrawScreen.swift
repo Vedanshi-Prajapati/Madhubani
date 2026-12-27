@@ -178,8 +178,8 @@ struct DrawScreen: View {
                             .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(MTheme.border, lineWidth: 1))
                     )
                 Text("Level \(levelId)")
-                    .font(.custom("Fraunces", size: 16))
-                    .foregroundColor(MTheme.paper.opacity(0.8))
+                    .font(MTheme.luminari(size: 24))
+                    .foregroundColor(Color(hex: "#F0D9A8"))
                 Button {
                     withAnimation(.spring(response: 0.28, dampingFraction: 0.78)) {
                         templateExpanded = false
@@ -366,15 +366,15 @@ struct LevelCompleteSheet: View {
 
             VStack(spacing: 20) {
                 Text("Completed")
-                    .font(MTheme.fraunces(size: 37, weight: .bold))
+                    .font(MTheme.luminari(size: 37))
                     .foregroundColor(Color(hex: "#C15023"))
 
                 VStack(spacing: 8) {
                     Text("Level \(levelId)")
-                        .font(MTheme.fraunces(size: 24, weight: .bold))
+                        .font(MTheme.luminari(size: 24))
                         .foregroundColor(Color(hex: "#72200A"))
                     Text(LevelData.level(levelId).motifTitle)
-                        .font(.custom("Fraunces", size: 22))
+                        .font(MTheme.fraunces(size: 22))
                         .foregroundColor(Color(hex: "#72200A"))
                 }
 
@@ -395,8 +395,8 @@ struct LevelCompleteSheet: View {
 
                 HStack {
                     TextField("Write your thoughts about your artwork…", text: $reflectionNote)
-                        .font(.custom("Fraunces", size: 13))
-                        .foregroundColor(Color(hex: "#665C4B"))
+                        .font(MTheme.fraunces(size: 12, italic: true))
+                        .foregroundColor(Color(hex: "#72200A"))
                     Image(systemName: "pencil")
                         .font(.system(size: 16))
                         .foregroundColor(Color(hex: "#665C4B"))
@@ -418,7 +418,7 @@ struct LevelCompleteSheet: View {
                     onDismiss()
                 } label: {
                     Text("NEXT LEVEL")
-                        .font(MTheme.fraunces(size: 14, weight: .bold))
+                        .font(MTheme.fraunces(size: 14))
                         .tracking(1)
                         .foregroundColor(.white)
                         .frame(maxWidth: .infinity)

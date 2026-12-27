@@ -87,8 +87,8 @@ struct RootTabs: View {
                             Image(systemName: tabs[index].icon)
                                 .font(.system(size: 16, weight: isSelected ? .semibold : .regular))
                             Text(tabs[index].title)
-                                .font(.custom("Fraunces", size: 10))
-                                .fontWeight(isSelected ? .semibold : .regular)
+                                .font(MTheme.luminari(size: 10))
+                                .tracking(0.05)
                         }
                         .foregroundColor(Color(hex: "#72200A"))
                         .frame(maxWidth: .infinity)
@@ -152,11 +152,11 @@ struct OnboardingView: View {
 
                 VStack(spacing: 5) {
                     Text("Welcome to")
-                        .font(MTheme.fraunces(size: 34, weight: .bold))
+                        .font(MTheme.luminari(size: 34))
                         .foregroundColor(Color(hex: "#171717"))
                     Text("Madhubani")
-                        .font(MTheme.fraunces(size: 36, weight: .bold))
-                        .tracking(-0.53)
+                        .font(MTheme.luminari(size: 36))
+                        .tracking(-0.5309)
                         .foregroundColor(Color(hex: "#C15023"))
                 }
                 .opacity(textOpacity)
@@ -164,8 +164,7 @@ struct OnboardingView: View {
                 Spacer().frame(height: 18)
 
                 Text("Enter a world where every line is a\nritual and every color is nature.")
-                    .font(.custom("Fraunces", size: 20))
-                    .italic()
+                    .font(MTheme.fraunces(size: 20))
                     .foregroundColor(Color(hex: "#525252"))
                     .multilineTextAlignment(.center)
                     .lineSpacing(6)
@@ -184,7 +183,7 @@ struct OnboardingView: View {
 
                 Button(action: onDone) {
                     Text("STEP INSIDE")
-                        .font(MTheme.fraunces(size: 14, weight: .semibold))
+                        .font(MTheme.fraunces(size: 14))
                         .tracking(1)
                         .foregroundColor(.white)
                         .frame(width: 312, height: 56)

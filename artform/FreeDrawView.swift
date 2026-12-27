@@ -60,7 +60,7 @@ struct FreeDrawView: View {
             VStack(spacing: 12) {
                 HStack {
                     Text("Create")
-                        .font(MTheme.fraunces(size: 32, weight: .bold))
+                        .font(MTheme.luminari(size: 32))
                     Spacer()
 
                     Button {
@@ -88,7 +88,7 @@ struct FreeDrawView: View {
                         }
                     } label: {
                         Text("Save")
-                            .font(MTheme.fraunces(size: 16, weight: .semibold))
+                            .font(MTheme.fraunces(size: 16))
                             .foregroundColor(Color(hex: "#F9F6F0"))
                             .padding(.horizontal, 20)
                             .padding(.vertical, 10)
@@ -155,7 +155,7 @@ struct FreeDrawView: View {
             .overlay(alignment: .top) {
                 if showSavedToast {
                     Text("Saved to Gallery")
-                        .font(MTheme.fraunces(size: 14, weight: .semibold))
+                        .font(MTheme.fraunces(size: 14))
                         .foregroundColor(.white)
                         .padding(.horizontal, 18)
                         .padding(.vertical, 10)

@@ -55,6 +55,14 @@ enum MTheme {
         UIFont.familyNames.first { $0.localizedCaseInsensitiveContains("fraunces") }
     }()
 
+    static func luminari(size: CGFloat) -> Font {
+        let scaledSize = min(UIFontMetrics.default.scaledValue(for: size), size * 1.35)
+        if UIFont(name: "Luminari-Regular", size: scaledSize) != nil {
+            return .custom("Luminari-Regular", fixedSize: scaledSize)
+        }
+        return .custom("Luminari", fixedSize: scaledSize)
+    }
+
     static func fraunces(size: CGFloat, weight: Font.Weight = .regular, italic: Bool = false) -> Font {
         let wght: Double = {
             switch weight {
@@ -70,10 +78,13 @@ enum MTheme {
                italic ? $0.localizedCaseInsensitiveContains("italic") : !$0.localizedCaseInsensitiveContains("italic")
            }) ?? UIFont.fontNames(forFamilyName: family).first {
             let scaledSize = min(UIFontMetrics.default.scaledValue(for: size), size * 1.35)
+            // OpenType variation axes matching Figma: SOFT = 0, WONK = 1, wght = requested weight
             let desc = UIFontDescriptor(fontAttributes: [
                 .name: baseName,
                 UIFontDescriptor.AttributeName(rawValue: kCTFontVariationAttribute as String): [
-                    0x77676874: wght
+                    0x77676874: wght,
+                    0x534F4654: 0.0,
+                    0x574F4E4B: 1.0
                 ]
             ])
             return Font(UIFont(descriptor: desc, size: scaledSize))

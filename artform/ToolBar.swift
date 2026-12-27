@@ -357,9 +357,8 @@ private struct ThemeChip: View {
     var body: some View {
         Button(action: onTap) {
             Text(theme.label)
-                .font(.custom("Fraunces", size: 11))
-                .fontWeight(isSelected ? .semibold : .regular)
-                .foregroundColor(isSelected ? MTheme.accent : MTheme.ink.opacity(0.7))
+                .font(MTheme.fraunces(size: 12))
+                .foregroundColor(isSelected ? MTheme.accent : Color(hex: "#72200A"))
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
                 .background(
@@ -432,9 +431,8 @@ struct VerticalMenu: View {
                             .foregroundColor(item.isSelected ? MTheme.accent : MTheme.ink)
                             .frame(width: 20)
                         Text(item.label)
-                            .font(.custom("Fraunces", size: 13))
-                            .fontWeight(item.isSelected ? .semibold : .regular)
-                            .foregroundColor(item.isSelected ? MTheme.accent : MTheme.ink)
+                            .font(MTheme.fraunces(size: 12))
+                            .foregroundColor(item.isSelected ? MTheme.accent : Color(hex: "#72200A"))
                         Spacer()
                         if item.isSelected {
                             Image(systemName: "checkmark")
@@ -522,7 +520,7 @@ struct ToolbarButton: View {
             .overlay(alignment: .top) {
                 if showTooltip {
                     Text(label)
-                        .font(.system(size: 10, weight: .medium))
+                        .font(MTheme.fraunces(size: 10))
                         .foregroundColor(MTheme.ink.opacity(0.75))
                         .padding(.horizontal, 6).padding(.vertical, 3)
                         .background(

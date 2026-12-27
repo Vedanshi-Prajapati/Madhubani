@@ -40,7 +40,7 @@ struct DrawTabButton: View {
                 Image(systemName: tab.icon)
                     .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
                 Text(tab.label)
-                    .font(MTheme.fraunces(size: 14, weight: .semibold))
+                    .font(MTheme.luminari(size: 14))
             }
             .foregroundColor(isSelected ? MTheme.accent : Color(hex: "#665C4B"))
             .frame(maxWidth: .infinity)
@@ -104,7 +104,7 @@ struct ZoomHUD: View {
             .buttonStyle(.plain)
 
             Text(String(format: "%.1f", transform.scale))
-                .font(MTheme.fraunces(size: 20))
+                .font(MTheme.luminari(size: 20))
                 .foregroundColor(Color(hex: "#1A1009"))
                 .frame(minWidth: 36)
                 .onTapGesture {

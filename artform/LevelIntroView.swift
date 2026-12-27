@@ -31,7 +31,7 @@ struct LevelIntroView: View {
                     Spacer()
 
                     Text(level.title)
-                        .font(MTheme.fraunces(size: 16, weight: .semibold))
+                        .font(MTheme.luminari(size: 16))
                         .foregroundColor(Color(hex: "#72200A"))
                         .frame(width: 106, height: 44)
                         .background(
@@ -63,11 +63,10 @@ struct LevelIntroView: View {
 
                 VStack(spacing: 8) {
                     Text(level.motifTitle)
-                        .font(MTheme.fraunces(size: 24, weight: .semibold))
+                        .font(MTheme.luminari(size: 24))
                         .foregroundColor(Color(hex: "#262626"))
                     Text(level.description)
-                        .font(.custom("Fraunces", size: 16))
-                        .italic()
+                        .font(MTheme.fraunces(size: 16))
                         .foregroundColor(Color(hex: "#72200A"))
                         .multilineTextAlignment(.center)
                 }
@@ -76,8 +75,8 @@ struct LevelIntroView: View {
                 HStack(spacing: 12) {
                     VStack(spacing: 6) {
                         Text("DIFFICULTY")
-                            .font(.custom("Fraunces", size: 10))
-                            .foregroundColor(Color(hex: "#665C4B"))
+                            .font(MTheme.fraunces(size: 10))
+                            .foregroundColor(Color(hex: "#B4885F"))
                         HStack(spacing: 4) {
                             ForEach(1...5, id: \.self) { dot in
                                 Circle()
@@ -94,10 +93,10 @@ struct LevelIntroView: View {
 
                     VStack(spacing: 6) {
                         Text("TIME")
-                            .font(.custom("Fraunces", size: 10))
-                            .foregroundColor(Color(hex: "#665C4B"))
+                            .font(MTheme.fraunces(size: 10))
+                            .foregroundColor(Color(hex: "#B4885F"))
                         Text(level.estimatedTime)
-                            .font(MTheme.fraunces(size: 14, weight: .semibold))
+                            .font(MTheme.luminari(size: 14))
                             .foregroundColor(Color(hex: "#72200A"))
                     }
                     .frame(maxWidth: .infinity)
@@ -108,10 +107,10 @@ struct LevelIntroView: View {
 
                     VStack(spacing: 6) {
                         Text("MOTIF TYPE")
-                            .font(.custom("Fraunces", size: 10))
-                            .foregroundColor(Color(hex: "#665C4B"))
+                            .font(MTheme.fraunces(size: 10))
+                            .foregroundColor(Color(hex: "#B4885F"))
                         Text(level.motifType)
-                            .font(MTheme.fraunces(size: 14, weight: .semibold))
+                            .font(MTheme.luminari(size: 14))
                             .foregroundColor(Color(hex: "#72200A"))
                     }
                     .frame(maxWidth: .infinity)
@@ -127,7 +126,7 @@ struct LevelIntroView: View {
                         .environmentObject(app)
                 } label: {
                     Text("START LEVEL")
-                        .font(MTheme.fraunces(size: 14, weight: .bold))
+                        .font(MTheme.fraunces(size: 14))
                         .tracking(1)
                         .foregroundColor(.white)
                         .frame(maxWidth: .infinity)

@@ -48,16 +48,16 @@ struct RoadmapView: View {
     private var headerBar: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Journey")
-                .font(MTheme.fraunces(size: 32, weight: .bold))
+                .font(MTheme.luminari(size: 32))
                 .foregroundColor(.black)
 
             HStack {
                 Text("PROGRESS")
-                    .font(.custom("Fraunces", size: 14)).tracking(1.12)
+                    .font(MTheme.luminari(size: 14)).tracking(1.12)
                     .foregroundColor(Color(hex: "#665C4B"))
                 Spacer()
                 Text("\(Int(Double(app.completedLevels.count) / 15.0 * 100))%")
-                    .font(.custom("Fraunces", size: 16)).tracking(1.28)
+                    .font(MTheme.luminari(size: 16)).tracking(1.28)
                     .foregroundColor(Color(hex: "#665C4B"))
             }
 
@@ -185,8 +185,8 @@ struct JourneyNode: View {
                     .opacity(isUnlocked ? 1.0 : 0.55)
 
                 Text("\(levelId)")
-                    .font(.custom("Fraunces", size: 24))
-                    .foregroundColor(isUnlocked ? Color(hex: "#1A1A1A") : Color(hex: "#9E9990"))
+                    .font(MTheme.luminari(size: 32))
+                    .foregroundColor(isUnlocked ? Color.black : Color(hex: "#9E9990"))
 
                 if isUnlocked {
                     if isCompleted {
@@ -229,7 +229,7 @@ struct JourneyNode: View {
                         .environmentObject(app)
                 } label: {
                     Text("Start")
-                        .font(MTheme.fraunces(size: 16, weight: .semibold))
+                        .font(MTheme.fraunces(size: 16))
                         .tracking(0.5)
                         .foregroundColor(Color(hex: "#F9F6F0"))
                         .frame(width: 81, height: 38)
