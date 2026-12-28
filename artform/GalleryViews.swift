@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import Photos
 
 private let artworkDateFormatter: DateFormatter = {
     let f = DateFormatter()
@@ -39,7 +40,7 @@ struct GalleryView: View {
                                     GalleryRowCard(art: art, store: app.store, isGrid: sizeClass == .regular)
                                 }
                                 .buttonStyle(.plain)
-                                .accessibilityLabel("\(art.title), saved \(artworkDateFormatter.string(from: art.createdAt))")
+                                .accessibilityLabel(galleryCardLabel(for: art))
                                 .accessibilityHint("Opens artwork details")
                             }
                         }
@@ -53,11 +54,20 @@ struct GalleryView: View {
         .navigationBarHidden(true)
     }
 
+    private func galleryCardLabel(for art: Artwork) -> String {
+        let base = "\(art.title), saved \(artworkDateFormatter.string(from: art.createdAt))"
+        if let note = art.reflectionNote, !note.isEmpty {
+            return "\(base). Reflection: \(note)"
+        }
+        return base
+    }
+
     private var headerBar: some View {
         HStack(alignment: .firstTextBaseline) {
             Text("Gallery")
                 .font(MTheme.luminari(size: 32, relativeTo: .largeTitle))
                 .foregroundColor(MTheme.textPrimary)
+                .accessibilityAddTraits(.isHeader)
             Spacer()
             if !app.artworks.isEmpty {
                 Text("\(app.artworks.count) \(app.artworks.count == 1 ? "piece" : "pieces")")
@@ -187,10 +197,10 @@ struct ArtworkDetailView: View {
     let art: Artwork
 
     @State private var showDeleteConfirm = false
+    @State private var showPhotosDeniedAlert = false
     @State private var toastMessage: String?
     @State private var toastError = false
     @State private var toastWorkItem: DispatchWorkItem?
-    @State private var photoSaver = PhotoLibrarySaver()
 
     private var artworkImage: UIImage? {
         try? app.store.loadArtworkPNG(filename: art.pngFilename)
@@ -261,6 +271,31 @@ struct ArtworkDetailView: View {
                                 .clipShape(RoundedRectangle(cornerRadius: 12))
                                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(MTheme.border.opacity(0.35), lineWidth: 1))
                         }
+
+                        if art.source == .level, let levelId = art.levelId {
+                            let level = LevelData.level(levelId)
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack {
+                                    Image(systemName: "leaf.fill")
+                                        .font(.system(size: 12))
+                                        .foregroundColor(MTheme.accent)
+                                        .accessibilityHidden(true)
+                                    Text("MITHILA HERITAGE  ·  \(level.motifType.uppercased())")
+                                        .font(MTheme.fraunces(size: 10, weight: .semibold, relativeTo: .caption2))
+                                        .tracking(0.8)
+                                        .foregroundColor(MTheme.textMuted)
+                                }
+                                Text(level.heritageNote)
+                                    .font(MTheme.fraunces(size: 13, italic: true, relativeTo: .footnote))
+                                    .foregroundColor(MTheme.textSubtle)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            .frame(maxWidth: 520, alignment: .leading)
+                            .padding(14)
+                            .background(MTheme.paper)
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(MTheme.surfaceFrame, lineWidth: 1))
+                        }
                     }
                     .padding(.horizontal, 20)
                     .padding(.top, 12)
@@ -284,6 +319,17 @@ struct ArtworkDetailView: View {
         }
         .navigationBarHidden(true)
         .hidesFloatingTabBar(true)
+        .enablesInteractivePopGesture()
+        .alert("Photos Access Needed", isPresented: $showPhotosDeniedAlert) {
+            Button("Open Settings") {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    UIApplication.shared.open(url)
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Allow Madhubani to add photos in Settings so you can save your artworks.")
+        }
         .confirmationDialog(
             "Delete this artwork?",
             isPresented: $showDeleteConfirm,
@@ -395,13 +441,22 @@ struct ArtworkDetailView: View {
     }
 
     private func saveToPhotos(_ image: UIImage) {
-        photoSaver.save(image) { error in
-            if let error {
-                Haptics.notification(.error)
-                showToast("Couldn’t save: \(error.localizedDescription)", isError: true)
-            } else {
+        Task {
+            let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
+            guard status == .authorized || status == .limited else {
+                Haptics.notification(.warning)
+                showPhotosDeniedAlert = true
+                return
+            }
+            do {
+                try await PHPhotoLibrary.shared().performChanges {
+                    PHAssetChangeRequest.creationRequestForAsset(from: image)
+                }
                 SoundFX.playSave()
                 showToast("Saved to Photos", isError: false)
+            } catch {
+                Haptics.notification(.error)
+                showToast("Couldn’t save: \(error.localizedDescription)", isError: true)
             }
         }
     }
@@ -409,6 +464,7 @@ struct ArtworkDetailView: View {
     private func showToast(_ text: String, isError: Bool) {
         toastWorkItem?.cancel()
         toastError = isError
+        AccessibilityNotification.Announcement(text).post()
         withAnimation(.spring(response: 0.28, dampingFraction: 0.78)) {
             toastMessage = text
         }
@@ -426,26 +482,5 @@ struct ArtworkDetailView: View {
         let secs = seconds % 60
         if mins == 0 { return "\(secs)s" }
         return "\(mins)m \(secs)s"
-    }
-}
-
-private final class PhotoLibrarySaver: NSObject {
-    private var completion: ((Error?) -> Void)?
-
-    func save(_ image: UIImage, completion: @escaping (Error?) -> Void) {
-        self.completion = completion
-        UIImageWriteToSavedPhotosAlbum(
-            image,
-            self,
-            #selector(handleSave(_:didFinishSavingWithError:contextInfo:)),
-            nil
-        )
-    }
-
-    @objc private func handleSave(_ image: UIImage, didFinishSavingWithError error: Error?, contextInfo: UnsafeRawPointer?) {
-        DispatchQueue.main.async { [weak self] in
-            self?.completion?(error)
-            self?.completion = nil
-        }
     }
 }

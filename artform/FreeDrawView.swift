@@ -3,6 +3,7 @@ import UIKit
 
 struct FreeDrawView: View {
     @EnvironmentObject private var app: AppState
+    @Environment(\.selectAppTab) private var selectAppTab
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @StateObject private var store     = CanvasStore()
@@ -18,9 +19,11 @@ struct FreeDrawView: View {
     @State private var selectedTab: DrawTab = .draw
     @State private var zoomScale: CGFloat = 1.0
     @State private var toastText: String?
+    @State private var toastShowGalleryAction = false
     @State private var toastWorkItem: DispatchWorkItem?
     @State private var showClearConfirm = false
     @State private var toolbarMenuOpen = false
+    @State private var isSaving = false
 
     private var activeToolBinding: Binding<DrawTool> {
         Binding(
@@ -109,15 +112,30 @@ struct FreeDrawView: View {
                 }
                 .overlay(alignment: .top) {
                     if let text = toastText {
-                        Text(text)
-                            .font(MTheme.fraunces(size: 14, weight: .medium, relativeTo: .subheadline))
-                            .foregroundColor(MTheme.onAccent)
-                            .padding(.horizontal, 18)
-                            .padding(.vertical, 10)
-                            .background(Capsule().fill(MTheme.accent))
-                            .shadow(color: Color.black.opacity(0.16), radius: 6, x: 0, y: 3)
-                            .padding(.top, 8)
-                            .transition(.move(edge: .top).combined(with: .opacity))
+                        HStack(spacing: 12) {
+                            Text(text)
+                                .font(MTheme.fraunces(size: 14, weight: .medium, relativeTo: .subheadline))
+                                .foregroundColor(MTheme.onAccent)
+                            if toastShowGalleryAction {
+                                Button("View") {
+                                    toastWorkItem?.cancel()
+                                    toastText = nil
+                                    SoundFX.playTap()
+                                    selectAppTab(1)
+                                }
+                                .font(MTheme.fraunces(size: 13, weight: .semibold, relativeTo: .subheadline))
+                                .foregroundColor(MTheme.onAccent)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 4)
+                                .background(Capsule().fill(Color.white.opacity(0.22)))
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 9)
+                        .background(Capsule().fill(MTheme.accent))
+                        .shadow(color: Color.black.opacity(0.16), radius: 6, x: 0, y: 3)
+                        .padding(.top, 8)
+                        .transition(.move(edge: .top).combined(with: .opacity))
                     }
                 }
             }
@@ -146,13 +164,24 @@ struct FreeDrawView: View {
         .navigationBarHidden(true)
         .onAppear { configureEngine() }
         .onReceive(store.fillDidFinish) { didFill in
-            if didFill { Haptics.impact(.soft) }
+            if didFill {
+                Haptics.impact(.soft)
+            } else {
+                Haptics.notification(.warning)
+                showToast("Tap inside an open area to fill")
+            }
         }
-        .onChange(of: tool) { _, newTool in store.config.activeTool = newTool }
+        .onChange(of: tool) { _, newTool in
+            store.config.activeTool = newTool
+            app.lastToolRaw = newTool.rawValue
+        }
         .onChange(of: brushStroke) { _, _ in applyBrushStroke() }
         .onChange(of: assistOn) { _, val in store.config.stabilizerOn = val }
         .onChange(of: symmetryOn) { _, val in store.config.symmetryOn = val }
-        .onChange(of: selectedColor) { _, val in store.config.strokeColor = UIColor(val) }
+        .onChange(of: selectedColor) { _, val in
+            store.config.strokeColor = UIColor(val)
+            app.lastColorHex = "#\(val.rgbHexKey())"
+        }
         .confirmationDialog("Clear canvas?", isPresented: $showClearConfirm, titleVisibility: .visible) {
             Button("Clear", role: .destructive) {
                 Haptics.notification(.warning)
@@ -207,7 +236,9 @@ struct FreeDrawView: View {
                     )
             }
             .buttonStyle(.plain)
+            .disabled(!store.hasArtwork || isSaving)
             .accessibilityLabel("Save artwork to Gallery")
+            .accessibilityHint(store.hasArtwork ? "" : "Draw on the canvas first to save")
         }
     }
 
@@ -229,16 +260,26 @@ struct FreeDrawView: View {
                         guard store.canUndo else { return }
                         Haptics.selection()
                         store.undo()
+                        showToast("Undo")
                     },
                     onThreeFingerRedo: {
                         guard store.canRedo else { return }
                         Haptics.selection()
                         store.redo()
+                        showToast("Redo")
                     }
                 )
                 .frame(width: side, height: side)
                 .clipShape(RoundedRectangle(cornerRadius: MTheme.radiusCard))
                 .overlay(RoundedRectangle(cornerRadius: MTheme.radiusCard).strokeBorder(MTheme.surfaceFrame.opacity(0.8), lineWidth: 1))
+
+                if store.isFilling {
+                    ProgressView()
+                        .tint(MTheme.accent)
+                        .padding(12)
+                        .background(Circle().fill(MTheme.paper.opacity(0.9)))
+                        .shadow(color: Color.black.opacity(0.1), radius: 6, x: 0, y: 2)
+                }
             }
             .frame(width: side, height: side)
             .position(x: geo.size.width / 2.0, y: geo.size.height / 2.0)
@@ -258,11 +299,9 @@ struct FreeDrawView: View {
             canUndo: store.canUndo,
             canRedo: store.canRedo,
             onUndo: {
-                Haptics.selection()
                 store.undo()
             },
             onRedo: {
-                Haptics.selection()
                 store.redo()
             },
             selectedColor: $selectedColor,
@@ -307,11 +346,12 @@ struct FreeDrawView: View {
     }
 
     private func saveDrawing() {
-        guard store.hasArtwork,
+        guard !isSaving, store.hasArtwork,
               let img = store.renderedComposite(backgroundColor: UIColor(hex: 0xFBFCF8)) else {
-            showToast("Draw something first to save")
             return
         }
+        isSaving = true
+        defer { isSaving = false }
         let dur = Int(Date().timeIntervalSince(startTime))
         let pngName = "\(UUID().uuidString).png"
         let art = Artwork(
@@ -323,27 +363,39 @@ struct FreeDrawView: View {
             levelId: nil,
             pngFilename: pngName
         )
+        guard app.addArtwork(art, image: img) != nil else {
+            Haptics.notification(.error)
+            return
+        }
+        startTime = Date()
         SoundFX.playSave()
-        app.addArtwork(art, image: img)
-        showToast("Saved to Gallery")
+        showToast("Saved to Gallery", showGalleryAction: true)
     }
 
-    private func showToast(_ text: String) {
+    private func showToast(_ text: String, showGalleryAction: Bool = false) {
         toastWorkItem?.cancel()
+        toastShowGalleryAction = showGalleryAction
         withAnimation(.spring(response: 0.28, dampingFraction: 0.78)) {
             toastText = text
         }
         let item = DispatchWorkItem {
             withAnimation(.easeOut(duration: 0.25)) {
                 toastText = nil
+                toastShowGalleryAction = false
             }
         }
         toastWorkItem = item
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8, execute: item)
+        DispatchQueue.main.asyncAfter(deadline: .now() + (showGalleryAction ? 2.6 : 1.4), execute: item)
     }
 
     private func configureEngine() {
         startTime = Date()
+        if let savedTool = Tool(rawValue: app.lastToolRaw) {
+            tool = savedTool
+            if savedTool != .eraser { previousDrawTool = savedTool }
+        }
+        selectedColor = Color(hex: app.lastColorHex)
+
         store.config.gapTolerance = 3
         store.config.boundaryIncludesTemplate = false
         store.config.fillBelowInk = true

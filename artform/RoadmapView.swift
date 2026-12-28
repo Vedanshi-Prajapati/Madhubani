@@ -10,39 +10,64 @@ private let levelColors: [Color] = [
 
 struct RoadmapView: View {
     @EnvironmentObject private var app: AppState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var navPath = NavigationPath()
 
     private let nodeSize: CGFloat = 72
     private let vSpacing: CGFloat = 128
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            ParchmentBackground()
+        NavigationStack(path: $navPath) {
+            ZStack(alignment: .bottom) {
+                ParchmentBackground()
 
-            VStack(spacing: 0) {
-                headerBar
+                VStack(spacing: 0) {
+                    headerBar
 
-                ScrollView(.vertical, showsIndicators: false) {
-                    ScrollViewReader { proxy in
-                        GeometryReader { geo in
-                            let w = max(geo.size.width, 320)
-                            let amp = min(132, w * 0.27)
-                            ZStack(alignment: .top) {
-                                pathCanvas(width: w, amplitude: amp)
-                                nodesStack(width: w, amplitude: amp)
+                    ScrollView(.vertical, showsIndicators: false) {
+                        ScrollViewReader { proxy in
+                            GeometryReader { geo in
+                                let w = max(geo.size.width, 320)
+                                let amp = min(132, w * 0.27)
+                                ZStack(alignment: .top) {
+                                    pathCanvas(width: w, amplitude: amp)
+                                    nodesStack(width: w, amplitude: amp)
+                                }
                             }
-                        }
-                        .frame(height: canvasHeight)
-                        .padding(.top, 16)
-                        .padding(.bottom, 120)
-                        .onAppear {
-                            let target = min(app.unlockedLevel, LevelData.allLevels.count)
-                            proxy.scrollTo("node-\(target)", anchor: .center)
+                            .frame(height: canvasHeight)
+                            .padding(.top, 16)
+                            .padding(.bottom, 120)
+                            .onAppear {
+                                let target = min(app.unlockedLevel, LevelData.allLevels.count)
+                                proxy.scrollTo("node-\(target)", anchor: .center)
+                            }
+                            .onChange(of: app.unlockedLevel) { _, newLevel in
+                                let target = min(newLevel, LevelData.allLevels.count)
+                                if reduceMotion {
+                                    proxy.scrollTo("node-\(target)", anchor: .center)
+                                } else {
+                                    withAnimation(.easeInOut(duration: 0.35)) {
+                                        proxy.scrollTo("node-\(target)", anchor: .center)
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
+            .navigationBarHidden(true)
+            .navigationDestination(for: Int.self) { levelId in
+                LevelIntroView(level: LevelData.level(levelId))
+                    .environmentObject(app)
+            }
         }
-        .navigationBarHidden(true)
+        .environment(\.openNextLevel, { nextLevelId in
+            // Replace navigation stack cleanly so Back from the next level returns to Journey, not the finished canvas.
+            navPath = NavigationPath()
+            if nextLevelId <= LevelData.allLevels.count {
+                navPath.append(nextLevelId)
+            }
+        })
     }
 
     private var totalLevels: Int { LevelData.allLevels.count }
@@ -53,6 +78,7 @@ struct RoadmapView: View {
                 Text("Journey")
                     .font(MTheme.luminari(size: 32, relativeTo: .largeTitle))
                     .foregroundColor(MTheme.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
                 Spacer()
                 SoundToggleButton()
                     .environmentObject(app)
@@ -140,11 +166,15 @@ struct RoadmapView: View {
                     isCompleted: app.isLevelCompleted(lvl),
                     isCurrent: lvl == app.unlockedLevel,
                     color: (lvl == app.unlockedLevel) ? Color(hex: "#7A2E24") : levelColors[lvl - 1],
-                    nodeSize: nodeSize
+                    nodeSize: nodeSize,
+                    onOpen: {
+                        navPath.append(lvl)
+                    }
                 )
                 .environmentObject(app)
                 .id("node-\(lvl)")
                 .position(x: x, y: y + nodeSize / 2)
+                .accessibilitySortPriority(Double(totalLevels - lvl))
             }
         }
         .frame(width: w, height: canvasHeight)
@@ -152,7 +182,6 @@ struct RoadmapView: View {
 }
 
 struct JourneyNode: View {
-    @EnvironmentObject private var app: AppState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let level: LevelData.Level
@@ -161,8 +190,8 @@ struct JourneyNode: View {
     let isCurrent: Bool
     let color: Color
     let nodeSize: CGFloat
+    let onOpen: () -> Void
 
-    @State private var showPlay = false
     @State private var pulse = false
 
     private var accessibilitySummary: String {
@@ -186,13 +215,7 @@ struct JourneyNode: View {
                 return
             }
             SoundFX.playTap()
-            if reduceMotion {
-                showPlay.toggle()
-            } else {
-                withAnimation(.spring(response: 0.3, dampingFraction: 0.68)) {
-                    showPlay.toggle()
-                }
-            }
+            onOpen()
         } label: {
             ZStack {
                 if isCurrent {
@@ -243,27 +266,7 @@ struct JourneyNode: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(accessibilitySummary)
-        .accessibilityHint(isUnlocked ? "Double tap to show Start button" : "Complete earlier levels to unlock")
-        .overlay(alignment: .bottom) {
-            if showPlay && isUnlocked {
-                NavigationLink {
-                    LevelIntroView(level: level)
-                        .environmentObject(app)
-                } label: {
-                    Text("Start")
-                        .font(MTheme.fraunces(size: 15, weight: .semibold, relativeTo: .subheadline, maxScale: 1.35))
-                        .tracking(0.4)
-                        .foregroundColor(MTheme.onAccent)
-                        .padding(.horizontal, 20)
-                        .padding(.vertical, 9)
-                        .background(Capsule().fill(MTheme.accent))
-                        .shadow(color: MTheme.accent.opacity(0.3), radius: 6, x: 0, y: 3)
-                }
-                .accessibilityLabel("Start Level \(level.id): \(level.motifTitle)")
-                .offset(y: 44)
-                .transition(reduceMotion ? .opacity : .scale(scale: 0.7).combined(with: .opacity))
-            }
-        }
+        .accessibilityHint(isUnlocked ? "Opens level introduction" : "Complete earlier levels to unlock")
         .onAppear {
             if isCurrent && !reduceMotion {
                 withAnimation(.easeInOut(duration: 1.8).repeatForever(autoreverses: true)) {

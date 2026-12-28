@@ -7,6 +7,7 @@ struct DrawScreen: View {
 
     @EnvironmentObject private var app: AppState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openNextLevel) private var openNextLevel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @StateObject private var store     = CanvasStore()
@@ -28,6 +29,10 @@ struct DrawScreen: View {
     @State private var startTime = Date()
     @State private var zoomScale: CGFloat = 1.0
     @State private var toolbarMenuOpen = false
+    @State private var showLeaveConfirm = false
+    @State private var isSaving = false
+    @State private var toastText: String?
+    @State private var toastWorkItem: DispatchWorkItem?
 
     var body: some View {
         ZStack {
@@ -80,6 +85,20 @@ struct DrawScreen: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 }
+                .overlay(alignment: .top) {
+                    if let text = toastText {
+                        Text(text)
+                            .font(MTheme.fraunces(size: 13, weight: .medium, relativeTo: .footnote))
+                            .foregroundColor(MTheme.onAccent)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 8)
+                            .background(Capsule().fill(MTheme.accent))
+                            .shadow(color: Color.black.opacity(0.14), radius: 6, x: 0, y: 3)
+                            .padding(.top, 6)
+                            .transition(.move(edge: .top).combined(with: .opacity))
+                            .allowsHitTesting(false)
+                    }
+                }
             }
 
             if toolbarMenuOpen {
@@ -114,21 +133,44 @@ struct DrawScreen: View {
             configureEngine()
         }
         .onReceive(store.fillDidFinish) { didFill in
-            if didFill { Haptics.impact(.soft) }
+            if didFill {
+                Haptics.impact(.soft)
+            } else {
+                Haptics.notification(.warning)
+                showToast("Tap inside an open area to fill")
+            }
         }
-        .onChange(of: tool) { _, newTool in store.config.activeTool = newTool }
+        .onChange(of: tool) { _, newTool in
+            store.config.activeTool = newTool
+            app.lastToolRaw = newTool.rawValue
+        }
         .onChange(of: brushStroke) { _, _ in applyBrushStroke() }
         .onChange(of: fillPattern) { _, newPattern in
             store.config.pattern = CanvasEngine.PatternKind(rawValue: newPattern.rawValue) ?? .dots
         }
         .onChange(of: assistOn) { _, val in store.config.stabilizerOn = val }
         .onChange(of: symmetryOn) { _, val in store.config.symmetryOn = val }
-        .onChange(of: selectedColor) { _, val in store.config.strokeColor = UIColor(val) }
+        .onChange(of: selectedColor) { _, val in
+            store.config.strokeColor = UIColor(val)
+            app.lastColorHex = "#\(val.rgbHexKey())"
+        }
+        .confirmationDialog("Leave this level?", isPresented: $showLeaveConfirm, titleVisibility: .visible) {
+            Button("Discard & Leave", role: .destructive) {
+                dismiss()
+            }
+            Button("Keep Drawing", role: .cancel) {}
+        } message: {
+            Text("Your current drawing for this level hasn’t been completed yet.")
+        }
         .fullScreenCover(isPresented: $showCompletionSheet) {
             LevelCompleteSheet(levelId: levelId, savedArtwork: savedArtwork) {
                 showCompletionSheet = false
                 if levelId < LevelData.allLevels.count {
-                    navigateToNextLevel = true
+                    if let openNextLevel {
+                        openNextLevel(levelId + 1)
+                    } else {
+                        navigateToNextLevel = true
+                    }
                 } else {
                     dismiss()
                 }
@@ -148,7 +190,11 @@ struct DrawScreen: View {
             HStack(spacing: 12) {
                 PressableButton(isPressed: $backPressed, action: {
                     SoundFX.playTap()
-                    dismiss()
+                    if store.hasArtwork {
+                        showLeaveConfirm = true
+                    } else {
+                        dismiss()
+                    }
                 }) {
                     Image(systemName: "chevron.left")
                         .font(.system(size: 16, weight: .semibold))
@@ -177,7 +223,7 @@ struct DrawScreen: View {
                                 .shadow(color: store.hasArtwork ? MTheme.accent.opacity(0.28) : .clear, radius: 6, x: 0, y: 3)
                         )
                 }
-                .disabled(!store.hasArtwork)
+                .disabled(!store.hasArtwork || isSaving)
                 .accessibilityLabel("Complete level")
                 .accessibilityHint(store.hasArtwork ? "Saves your drawing and unlocks the next level" : "Draw on the canvas before completing this level")
             }
@@ -283,14 +329,24 @@ struct DrawScreen: View {
                             guard store.canUndo else { return }
                             Haptics.selection()
                             store.undo()
+                            showToast("Undo")
                         },
                         onThreeFingerRedo: {
                             guard store.canRedo else { return }
                             Haptics.selection()
                             store.redo()
+                            showToast("Redo")
                         }
                     )
                     .frame(width: side, height: side)
+
+                    if store.isFilling {
+                        ProgressView()
+                            .tint(MTheme.accent)
+                            .padding(12)
+                            .background(Circle().fill(MTheme.paper.opacity(0.9)))
+                            .shadow(color: Color.black.opacity(0.1), radius: 6, x: 0, y: 2)
+                    }
                 }
                 .frame(width: side, height: side)
                 .clipShape(RoundedRectangle(cornerRadius: 14))
@@ -325,11 +381,9 @@ struct DrawScreen: View {
             canUndo: store.canUndo,
             canRedo: store.canRedo,
             onUndo: {
-                Haptics.selection()
                 store.undo()
             },
             onRedo: {
-                Haptics.selection()
                 store.redo()
             },
             selectedColor: $selectedColor,
@@ -370,14 +424,33 @@ struct DrawScreen: View {
     }
 
     private func handleComplete() {
-        guard store.hasArtwork,
+        guard !isSaving, store.hasArtwork,
               let img = store.renderedComposite(backgroundColor: UIColor(hex: 0xFBFCF8)) else { return }
-        SoundFX.playComplete()
+        isSaving = true
+        defer { isSaving = false }
         let dur = Int(Date().timeIntervalSince(startTime))
-        // Save exactly ONCE, preserving duration and returning the created Artwork record.
-        let saved = app.completeLevel(levelId, image: img, durationSeconds: dur)
+        // Save exactly ONCE, preserving duration and advancing only if persistence succeeds.
+        guard let saved = app.completeLevel(levelId, image: img, durationSeconds: dur) else {
+            Haptics.notification(.error)
+            return
+        }
+        SoundFX.playComplete()
         savedArtwork = saved
         showCompletionSheet = true
+    }
+
+    private func showToast(_ text: String) {
+        toastWorkItem?.cancel()
+        withAnimation(.spring(response: 0.25, dampingFraction: 0.8)) {
+            toastText = text
+        }
+        let item = DispatchWorkItem {
+            withAnimation(.easeOut(duration: 0.2)) {
+                toastText = nil
+            }
+        }
+        toastWorkItem = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.3, execute: item)
     }
 
     private func applyTab(_ tab: DrawTab) {
@@ -409,6 +482,12 @@ struct DrawScreen: View {
     }
 
     private func configureEngine() {
+        if let savedTool = Tool(rawValue: app.lastToolRaw) {
+            tool = savedTool
+            if savedTool != .eraser { previousDrawTool = savedTool }
+        }
+        selectedColor = Color(hex: app.lastColorHex)
+
         store.config.gapTolerance = 3
         store.config.boundaryIncludesTemplate = true
         store.config.fillBelowInk = true
@@ -464,6 +543,7 @@ struct LevelCompleteSheet: View {
                     Text("Completed")
                         .font(MTheme.luminari(size: 36, relativeTo: .largeTitle))
                         .foregroundColor(MTheme.accent)
+                        .accessibilityAddTraits(.isHeader)
 
                     VStack(spacing: 6) {
                         Text("Level \(levelId)")

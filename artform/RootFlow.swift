@@ -66,27 +66,59 @@ struct RootTabs: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            Group {
-                switch selectedTab {
-                case 0:
-                    NavigationStack {
-                        RoadmapView()
-                            .environmentObject(app)
-                    }
-                case 1:
-                    NavigationStack {
-                        GalleryView()
-                            .environmentObject(app)
-                    }
-                default:
-                    NavigationStack {
-                        FreeDrawView()
-                            .environmentObject(app)
-                    }
+            // Keep all three tab roots mounted so switching tabs preserves canvas drawings and navigation state.
+            ZStack {
+                RoadmapView()
+                    .environmentObject(app)
+                    .opacity(selectedTab == 0 ? 1 : 0)
+                    .allowsHitTesting(selectedTab == 0)
+                    .accessibilityHidden(selectedTab != 0)
+
+                NavigationStack {
+                    GalleryView()
+                        .environmentObject(app)
                 }
+                .opacity(selectedTab == 1 ? 1 : 0)
+                .allowsHitTesting(selectedTab == 1)
+                .accessibilityHidden(selectedTab != 1)
+
+                NavigationStack {
+                    FreeDrawView()
+                        .environmentObject(app)
+                }
+                .opacity(selectedTab == 2 ? 1 : 0)
+                .allowsHitTesting(selectedTab == 2)
+                .accessibilityHidden(selectedTab != 2)
             }
             .environment(\.hideFloatingTabBar, $hideTabBar)
+            .environment(\.selectAppTab, { newTab in
+                if reduceMotion {
+                    selectedTab = newTab
+                } else {
+                    withAnimation(.spring(response: 0.28, dampingFraction: 0.8)) {
+                        selectedTab = newTab
+                    }
+                }
+            })
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            if app.isUsingInMemoryFallback && !hideTabBar {
+                VStack {
+                    HStack(spacing: 8) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.system(size: 12))
+                        Text("Temporary session — changes won’t persist across launches.")
+                            .font(MTheme.fraunces(size: 12, weight: .medium, relativeTo: .caption1))
+                    }
+                    .foregroundColor(MTheme.onAccent)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(Capsule().fill(MTheme.rose))
+                    .padding(.top, 4)
+                    Spacer()
+                }
+                .allowsHitTesting(false)
+            }
 
             if !hideTabBar {
                 HStack(spacing: 4) {
@@ -124,6 +156,9 @@ struct RootTabs: View {
                         .buttonStyle(.plain)
                         .accessibilityLabel(tabs[index].title)
                         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+                        .accessibilityShowsLargeContentViewer {
+                            Label(tabs[index].title, systemImage: tabs[index].icon)
+                        }
                     }
                 }
                 .padding(4)

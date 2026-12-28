@@ -10,6 +10,14 @@ enum BrushStroke: String, CaseIterable {
         case .doubleWavy: return "Double Wavy"
         }
     }
+    var subtitle: String {
+        switch self {
+        case .single:     return "Clean contour line"
+        case .double_:    return "Traditional bold outline"
+        case .singleWavy: return "Rhythmic border wave"
+        case .doubleWavy: return "Decorative folk frame"
+        }
+    }
     var icon: String {
         switch self {
         case .single:     return "minus"
@@ -23,6 +31,15 @@ enum BrushStroke: String, CaseIterable {
 enum FillPattern: String, CaseIterable {
     case dots, stripes, crosshatch, waves, checks
     var label: String { rawValue.capitalized }
+    var subtitle: String {
+        switch self {
+        case .dots:       return "Bindu stipple fill"
+        case .stripes:    return "Kachni parallel lines"
+        case .crosshatch: return "Woven kachni shading"
+        case .waves:      return "Flowing water rhythm"
+        case .checks:     return "Geometric woven motif"
+        }
+    }
     var icon: String {
         switch self {
         case .dots:       return "circle.grid.3x3.fill"
@@ -116,7 +133,7 @@ struct FloatingToolbar: View {
             VerticalMenu(
                 title: "Brush Stroke",
                 items: BrushStroke.allCases.map {
-                    MenuItem(id: $0.rawValue, label: $0.label, icon: $0.icon, isSelected: brushStroke == $0)
+                    MenuItem(id: $0.rawValue, label: $0.label, subtitle: $0.subtitle, icon: $0.icon, isSelected: brushStroke == $0)
                 },
                 onSelect: { id in
                     if let s = BrushStroke.allCases.first(where: { $0.rawValue == id }) {
@@ -131,7 +148,7 @@ struct FloatingToolbar: View {
             VerticalMenu(
                 title: "Fill Pattern",
                 items: FillPattern.allCases.map {
-                    MenuItem(id: $0.rawValue, label: $0.label, icon: $0.icon, isSelected: fillPattern == $0)
+                    MenuItem(id: $0.rawValue, label: $0.label, subtitle: $0.subtitle, icon: $0.icon, isSelected: fillPattern == $0)
                 },
                 onSelect: { id in
                     if let p = FillPattern.allCases.first(where: { $0.rawValue == id }) {
@@ -146,7 +163,7 @@ struct FloatingToolbar: View {
             VerticalMenu(
                 title: "Eraser Size",
                 items: EraserSize.allCases.map {
-                    MenuItem(id: $0.rawValue, label: $0.label, icon: $0.icon, isSelected: eraserSize == $0)
+                    MenuItem(id: $0.rawValue, label: $0.label, subtitle: nil, icon: $0.icon, isSelected: eraserSize == $0)
                 },
                 onSelect: { id in
                     if let size = EraserSize.allCases.first(where: { $0.rawValue == id }) {
@@ -162,7 +179,7 @@ struct FloatingToolbar: View {
             PalettePanel(
                 selectedColor: $selectedColor,
                 selectedTheme: $selectedTheme,
-                onDismiss: { openMenu = nil }
+                onDismiss: {}
             )
         }
     }
@@ -412,14 +429,21 @@ struct PalettePanel: View {
             colorGrid
                 .padding(.horizontal, 12)
 
-            HStack(spacing: 8) {
+            HStack(alignment: .center, spacing: 8) {
                 Circle()
                     .fill(selectedColor)
                     .frame(width: 12, height: 12)
                     .overlay(Circle().strokeBorder(MTheme.ink.opacity(0.25), lineWidth: 0.75))
-                Text(MadhubaniPalettes.name(for: selectedColor))
-                    .font(MTheme.fraunces(size: 12, italic: true, relativeTo: .caption1))
-                    .foregroundColor(MTheme.textSecondary)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(MadhubaniPalettes.name(for: selectedColor))
+                        .font(MTheme.fraunces(size: 12, weight: .medium, relativeTo: .caption1))
+                        .foregroundColor(MTheme.textSecondary)
+                    if let origin = MadhubaniPalettes.origin(for: selectedColor) {
+                        Text(origin)
+                            .font(MTheme.fraunces(size: 10, italic: true, relativeTo: .caption2))
+                            .foregroundColor(MTheme.textMuted)
+                    }
+                }
                 Spacer()
             }
             .padding(.horizontal, 14)
@@ -531,6 +555,7 @@ struct ColorSwatch: View {
 struct MenuItem {
     let id: String
     let label: String
+    var subtitle: String? = nil
     let icon: String
     let isSelected: Bool
 }
@@ -558,9 +583,16 @@ struct VerticalMenu: View {
                             .font(.system(size: 14, weight: .medium))
                             .foregroundColor(item.isSelected ? MTheme.accent : MTheme.ink)
                             .frame(width: 20)
-                        Text(item.label)
-                            .font(MTheme.fraunces(size: 13, weight: item.isSelected ? .semibold : .regular, relativeTo: .footnote))
-                            .foregroundColor(item.isSelected ? MTheme.accent : MTheme.textSecondary)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(item.label)
+                                .font(MTheme.fraunces(size: 13, weight: item.isSelected ? .semibold : .regular, relativeTo: .footnote))
+                                .foregroundColor(item.isSelected ? MTheme.accent : MTheme.textSecondary)
+                            if let subtitle = item.subtitle {
+                                Text(subtitle)
+                                    .font(MTheme.fraunces(size: 10, italic: true, relativeTo: .caption2))
+                                    .foregroundColor(MTheme.textMuted)
+                            }
+                        }
                         Spacer()
                         if item.isSelected {
                             Image(systemName: "checkmark")
@@ -569,11 +601,11 @@ struct VerticalMenu: View {
                         }
                     }
                     .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
+                    .padding(.vertical, 9)
                     .background(item.isSelected ? MTheme.selectedFill : Color.clear)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(item.label)
+                .accessibilityLabel(item.subtitle.map { "\(item.label), \($0)" } ?? item.label)
                 .accessibilityAddTraits(item.isSelected ? [.isSelected] : [])
 
                 if item.id != items.last?.id {
@@ -583,7 +615,7 @@ struct VerticalMenu: View {
                 }
             }
         }
-        .frame(width: 184)
+        .frame(width: 214)
         .background(
             RoundedRectangle(cornerRadius: 14)
                 .fill(MTheme.paper)
@@ -651,5 +683,8 @@ struct ToolbarButton: View {
         .accessibilityValue(detail ?? "")
         .accessibilityHint(hasSubmenu ? "Double tap to select, tap again or press and hold for options" : "")
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+        .accessibilityShowsLargeContentViewer {
+            Label(label, systemImage: icon)
+        }
     }
 }

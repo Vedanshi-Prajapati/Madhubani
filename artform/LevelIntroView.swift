@@ -20,9 +20,10 @@ struct LevelIntroView: View {
                                 artworkCard
                                     .frame(maxWidth: min(geo.size.height - 60, geo.size.width * 0.46))
 
-                                VStack(spacing: 18) {
+                                VStack(spacing: 16) {
                                     titleSection
                                     heritageCard
+                                    artisanStepsCard
                                     statsRow
                                     startButton
                                 }
@@ -37,6 +38,7 @@ struct LevelIntroView: View {
                                     .frame(maxWidth: 460)
                                 titleSection
                                 heritageCard
+                                artisanStepsCard
                                 statsRow
                                 startButton
                             }
@@ -51,6 +53,7 @@ struct LevelIntroView: View {
         }
         .navigationBarHidden(true)
         .hidesFloatingTabBar(true)
+        .enablesInteractivePopGesture()
     }
 
     private var topBar: some View {
@@ -107,7 +110,7 @@ struct LevelIntroView: View {
                     .strokeBorder(MTheme.surfaceFrame, lineWidth: 8)
             )
             .shadow(color: Color.black.opacity(0.08), radius: 8, x: 0, y: 4)
-            .accessibilityLabel("\(level.motifTitle) reference painting")
+            .accessibilityLabel("\(level.motifTitle). \(level.description)")
     }
 
     private var titleSection: some View {
@@ -139,6 +142,38 @@ struct LevelIntroView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 6)
         .padding(.horizontal, 4)
+    }
+
+    private var artisanStepsCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("HOW ARTISANS BUILD THIS")
+                .font(MTheme.fraunces(size: 10, weight: .semibold, relativeTo: .caption2))
+                .tracking(0.8)
+                .foregroundColor(MTheme.textMuted)
+
+            HStack(alignment: .top, spacing: 8) {
+                ForEach(Array(level.artisanSteps.enumerated()), id: \.offset) { idx, step in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("\(idx + 1)")
+                            .font(MTheme.luminari(size: 13, relativeTo: .caption1))
+                            .foregroundColor(MTheme.accent)
+                            .frame(width: 22, height: 22)
+                            .background(Circle().fill(MTheme.selectedFill))
+                        Text(step)
+                            .font(MTheme.fraunces(size: 11, relativeTo: .caption2))
+                            .foregroundColor(MTheme.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(MTheme.surfaceCard)
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(MTheme.surfaceFrame, lineWidth: 1))
     }
 
     private var statsRow: some View {

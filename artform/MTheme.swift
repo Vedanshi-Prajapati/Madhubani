@@ -265,6 +265,52 @@ private struct HideFloatingTabBarModifier: ViewModifier {
     }
 }
 
+private struct SelectAppTabKey: EnvironmentKey {
+    static let defaultValue: (Int) -> Void = { _ in }
+}
+
+extension EnvironmentValues {
+    var selectAppTab: (Int) -> Void {
+        get { self[SelectAppTabKey.self] }
+        set { self[SelectAppTabKey.self] = newValue }
+    }
+}
+
+private struct JourneyNextLevelKey: EnvironmentKey {
+    static let defaultValue: ((Int) -> Void)? = nil
+}
+
+extension EnvironmentValues {
+    var openNextLevel: ((Int) -> Void)? {
+        get { self[JourneyNextLevelKey.self] }
+        set { self[JourneyNextLevelKey.self] = newValue }
+    }
+}
+
+/// Restores the native UIKit edge swipe-back gesture on pushed screens that hide the navigation bar.
+struct EnableInteractivePopGesture: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> Controller { Controller() }
+    func updateUIViewController(_ uiViewController: Controller, context: Context) {}
+
+    final class Controller: UIViewController, UIGestureRecognizerDelegate {
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            navigationController?.interactivePopGestureRecognizer?.isEnabled = true
+            navigationController?.interactivePopGestureRecognizer?.delegate = self
+        }
+
+        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+            (navigationController?.viewControllers.count ?? 0) > 1
+        }
+    }
+}
+
+extension View {
+    func enablesInteractivePopGesture() -> some View {
+        background(EnableInteractivePopGesture().frame(width: 0, height: 0))
+    }
+}
+
 enum ColorTheme: CaseIterable {
     case classic, earthy, indigoNight, festive
 
@@ -281,11 +327,13 @@ enum ColorTheme: CaseIterable {
 struct PigmentSwatch: Identifiable {
     let id: String
     let name: String
+    let origin: String
     let color: Color
 
-    init(name: String, hex: String) {
+    init(name: String, origin: String, hex: String) {
         self.id = "\(name)-\(hex)"
         self.name = name
+        self.origin = origin
         self.color = Color(hex: hex)
     }
 }
@@ -295,57 +343,57 @@ struct MadhubaniPalettes {
         switch theme {
         case .classic:
             return [
-                PigmentSwatch(name: "Sindoor Red", hex: "#C0392B"),
-                PigmentSwatch(name: "Turmeric Gold", hex: "#E8A020"),
-                PigmentSwatch(name: "Peepal Green", hex: "#2E7D32"),
-                PigmentSwatch(name: "Royal Indigo", hex: "#283593"),
-                PigmentSwatch(name: "Kohl Ink", hex: "#1A1009"),
-                PigmentSwatch(name: "Marigold", hex: "#F4890A"),
-                PigmentSwatch(name: "Ochre Yellow", hex: "#DEB824"),
-                PigmentSwatch(name: "Alta Crimson", hex: "#7B1830"),
-                PigmentSwatch(name: "Peacock Teal", hex: "#00695C"),
-                PigmentSwatch(name: "Bark Brown", hex: "#6D4C1F"),
-                PigmentSwatch(name: "Rice Cream", hex: "#F5EDD6")
+                PigmentSwatch(name: "Sindoor Red", origin: "Kusum flower & sindoor", hex: "#C0392B"),
+                PigmentSwatch(name: "Turmeric Gold", origin: "Ground haldi root", hex: "#E8A020"),
+                PigmentSwatch(name: "Peepal Green", origin: "Crushed leaves & bel", hex: "#2E7D32"),
+                PigmentSwatch(name: "Royal Indigo", origin: "Natural neel plant", hex: "#283593"),
+                PigmentSwatch(name: "Kohl Ink", origin: "Lampblack soot & gum", hex: "#1A1009"),
+                PigmentSwatch(name: "Marigold", origin: "Palash & genda petals", hex: "#F4890A"),
+                PigmentSwatch(name: "Ochre Yellow", origin: "Mineral clay & pollen", hex: "#DEB824"),
+                PigmentSwatch(name: "Alta Crimson", origin: "Red lac dye", hex: "#7B1830"),
+                PigmentSwatch(name: "Peacock Teal", origin: "Indigo blended with leaf", hex: "#00695C"),
+                PigmentSwatch(name: "Bark Brown", origin: "Tree bark & earth", hex: "#6D4C1F"),
+                PigmentSwatch(name: "Rice Cream", origin: "Ground rice paste (aripan)", hex: "#F5EDD6")
             ]
         case .earthy:
             return [
-                PigmentSwatch(name: "Terracotta", hex: "#C1440E"),
-                PigmentSwatch(name: "Clay Sienna", hex: "#A05C3B"),
-                PigmentSwatch(name: "Mustard Earth", hex: "#C8922A"),
-                PigmentSwatch(name: "Moss Leaf", hex: "#6B7C45"),
-                PigmentSwatch(name: "Sandstone", hex: "#D9C5A0"),
-                PigmentSwatch(name: "Charcoal", hex: "#3D3D3D"),
-                PigmentSwatch(name: "Tamarind", hex: "#5C3A1E"),
-                PigmentSwatch(name: "River Slate", hex: "#4A7C74"),
-                PigmentSwatch(name: "Brick Red", hex: "#9B3A1A"),
-                PigmentSwatch(name: "Linen", hex: "#EDE0C4")
+                PigmentSwatch(name: "Terracotta", origin: "Red river clay (geru)", hex: "#C1440E"),
+                PigmentSwatch(name: "Clay Sienna", origin: "Sun-baked loam earth", hex: "#A05C3B"),
+                PigmentSwatch(name: "Mustard Earth", origin: "Haldi & yellow ochre", hex: "#C8922A"),
+                PigmentSwatch(name: "Moss Leaf", origin: "Aged green leaf wash", hex: "#6B7C45"),
+                PigmentSwatch(name: "Sandstone", origin: "Powdered silt & chalk", hex: "#D9C5A0"),
+                PigmentSwatch(name: "Charcoal", origin: "Wood ash & soot", hex: "#3D3D3D"),
+                PigmentSwatch(name: "Tamarind", origin: "Seed & bark extract", hex: "#5C3A1E"),
+                PigmentSwatch(name: "River Slate", origin: "Mineral mud & neel", hex: "#4A7C74"),
+                PigmentSwatch(name: "Brick Red", origin: "Kiln earth pigment", hex: "#9B3A1A"),
+                PigmentSwatch(name: "Linen", origin: "Unbleached rice & chalk", hex: "#EDE0C4")
             ]
         case .indigoNight:
             return [
-                PigmentSwatch(name: "Deep Indigo", hex: "#1A1B6B"),
-                PigmentSwatch(name: "Midnight Blue", hex: "#0D1B3E"),
-                PigmentSwatch(name: "Monsoon Gray", hex: "#4A5568"),
-                PigmentSwatch(name: "Moon Cream", hex: "#F0E6C8"),
-                PigmentSwatch(name: "Antique Gold", hex: "#B8973C"),
-                PigmentSwatch(name: "Forest Teal", hex: "#1B6B6A"),
-                PigmentSwatch(name: "Lotus Plum", hex: "#6B2D5E"),
-                PigmentSwatch(name: "Night Ink", hex: "#0C0C14"),
-                PigmentSwatch(name: "River Blue", hex: "#3A6186"),
-                PigmentSwatch(name: "Mist Silver", hex: "#9BA3B2")
+                PigmentSwatch(name: "Deep Indigo", origin: "Fermented neel leaf", hex: "#1A1B6B"),
+                PigmentSwatch(name: "Midnight Blue", origin: "Indigo & lampblack", hex: "#0D1B3E"),
+                PigmentSwatch(name: "Monsoon Gray", origin: "Ash & rice water", hex: "#4A5568"),
+                PigmentSwatch(name: "Moon Cream", origin: "Rice paste wash", hex: "#F0E6C8"),
+                PigmentSwatch(name: "Antique Gold", origin: "Ochre & turmeric", hex: "#B8973C"),
+                PigmentSwatch(name: "Forest Teal", origin: "Neel & crushed leaf", hex: "#1B6B6A"),
+                PigmentSwatch(name: "Lotus Plum", origin: "Beet & lac tint", hex: "#6B2D5E"),
+                PigmentSwatch(name: "Night Ink", origin: "Deep lampblack soot", hex: "#0C0C14"),
+                PigmentSwatch(name: "River Blue", origin: "Diluted neel wash", hex: "#3A6186"),
+                PigmentSwatch(name: "Mist Silver", origin: "Chalk & fine ash", hex: "#9BA3B2")
             ]
         case .festive:
             return [
-                PigmentSwatch(name: "Kumkum Red", hex: "#E31E24"),
-                PigmentSwatch(name: "Gulal Pink", hex: "#E91E8C"),
-                PigmentSwatch(name: "Saffron", hex: "#F47920"),
-                PigmentSwatch(name: "Haldi Yellow", hex: "#F8C300"),
-                PigmentSwatch(name: "Parrot Green", hex: "#78BE20"),
-                PigmentSwatch(name: "Krishna Blue", hex: "#0077B6"),
-                PigmentSwatch(name: "Jamun Purple", hex: "#7B2FBE"),
-                PigmentSwatch(name: "Lagoon Cyan", hex: "#00B4D8"),
-                PigmentSwatch(name: "Kesariya", hex: "#F4A500"),
-                PigmentSwatch(name: "Kohl Ink", hex: "#1A1009"),
-                PigmentSwatch(name: "Chalk White", hex: "#FAFAF0")
+                PigmentSwatch(name: "Kumkum Red", origin: "Haldi & lime crimson", hex: "#E31E24"),
+                PigmentSwatch(name: "Gulal Pink", origin: "Rose & hibiscus petals", hex: "#E91E8C"),
+                PigmentSwatch(name: "Saffron", origin: "Kesar & palash bloom", hex: "#F47920"),
+                PigmentSwatch(name: "Haldi Yellow", origin: "Fresh turmeric root", hex: "#F8C300"),
+                PigmentSwatch(name: "Parrot Green", origin: "Young bean & leaf juice", hex: "#78BE20"),
+                PigmentSwatch(name: "Krishna Blue", origin: "Bright indigo & chalk", hex: "#0077B6"),
+                PigmentSwatch(name: "Jamun Purple", origin: "Crushed jamun berry", hex: "#7B2FBE"),
+                PigmentSwatch(name: "Lagoon Cyan", origin: "Mineral blue wash", hex: "#00B4D8"),
+                PigmentSwatch(name: "Kesariya", origin: "Marigold & kesar", hex: "#F4A500"),
+                PigmentSwatch(name: "Kohl Ink", origin: "Lampblack soot & gum", hex: "#1A1009"),
+                PigmentSwatch(name: "Chalk White", origin: "Lime & rice powder", hex: "#FAFAF0")
             ]
         }
     }
@@ -362,5 +410,15 @@ struct MadhubaniPalettes {
             }
         }
         return "Custom Pigment"
+    }
+
+    static func origin(for color: Color) -> String? {
+        let key = color.rgbHexKey()
+        for theme in ColorTheme.allCases {
+            if let match = swatches(for: theme).first(where: { $0.color.rgbHexKey() == key }) {
+                return match.origin
+            }
+        }
+        return nil
     }
 }
