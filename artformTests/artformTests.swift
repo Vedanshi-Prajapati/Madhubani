@@ -89,6 +89,23 @@ struct artformTests {
         #expect(transform.offset == .zero)
     }
 
+    @Test @MainActor func canvasEngineEraseAllResetsHasArtwork() {
+        var engine = CanvasEngine()
+        let size = CGSize(width: 120, height: 120)
+        engine.config.activeTool = .brush
+        engine.config.strokeWidth = 6
+        engine.applyStroke(points: [CGPoint(x: 60, y: 60), CGPoint(x: 64, y: 60)], canvasSize: size)
+        #expect(engine.hasArtwork)
+
+        engine.config.activeTool = .eraser
+        engine.config.eraserWidth = 140
+        engine.applyStroke(points: [CGPoint(x: 0, y: 60), CGPoint(x: 120, y: 60)], canvasSize: size)
+        #expect(!engine.hasArtwork)
+
+        engine.undo()
+        #expect(engine.hasArtwork)
+    }
+
     @Test func madhubaniPigmentNamesResolve() {
         #expect(MadhubaniPalettes.name(for: Color(hex: "#C0392B")) == "Sindoor Red")
         #expect(MadhubaniPalettes.name(for: Color(hex: "#1A1009")) == "Kohl Ink")

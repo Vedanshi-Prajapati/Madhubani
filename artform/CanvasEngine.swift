@@ -135,7 +135,7 @@ struct CanvasEngine {
 
     func renderedCompositeUIImage() -> UIImage? { renderedComposite() }
 
-    func prepareFillData(canvasSize: CGSize, scale: CGFloat = 2.0) -> (UIImage, UIImage?, FillStyle, UIColor, Int, UIImage?, LayerSnapshot)? {
+    func prepareFillData(canvasSize: CGSize, scale: CGFloat = 2.0) -> (UIImage, UIImage?, FillStyle, UIColor, Int, UIImage?, LayerSnapshot, Bool)? {
         guard let ink = inkLayer else { return nil }
 
         let fill: FillStyle
@@ -150,7 +150,7 @@ struct CanvasEngine {
         }
 
         let templateBound = config.boundaryIncludesTemplate ? templateBoundaryLayer : nil
-        return (ink, templateBound, fill, config.strokeColor, config.dilationRadius, fillLayer, makeSnapshot())
+        return (ink, templateBound, fill, config.strokeColor, config.dilationRadius, fillLayer, makeSnapshot(), config.symmetryOn)
     }
 
     /// Generates stroke paths (including true mirrored copy when symmetry is enabled).
@@ -211,11 +211,32 @@ struct CanvasEngine {
         if config.activeTool == .eraser {
             inkLayer = erasePaths(on: inkLayer, paths: paths, size: canvasSize, scale: scale)
             fillLayer = erasePaths(on: fillLayer, paths: paths, size: canvasSize, scale: scale)
+            hasArtwork = Self.hasVisiblePixels(inkLayer) || Self.hasVisiblePixels(fillLayer)
             return
         }
 
         inkLayer = drawPaths(on: inkLayer, paths: paths, size: canvasSize, scale: scale, width: activeWidth)
         hasArtwork = true
+    }
+
+    static func hasVisiblePixels(_ image: UIImage?) -> Bool {
+        guard let cg = image?.cgImage else { return false }
+        let sampleW = 64
+        let sampleH = 64
+        var alpha = [UInt8](repeating: 0, count: sampleW * sampleH)
+        guard let ctx = CGContext(
+            data: &alpha,
+            width: sampleW,
+            height: sampleH,
+            bitsPerComponent: 8,
+            bytesPerRow: sampleW,
+            space: CGColorSpaceCreateDeviceGray(),
+            bitmapInfo: CGImageAlphaInfo.alphaOnly.rawValue
+        ) else {
+            return true
+        }
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: sampleW, height: sampleH))
+        return alpha.contains { $0 > 10 }
     }
 
     private func processed(points: [CGPoint], canvasSize: CGSize) -> [CGPoint] {

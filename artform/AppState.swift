@@ -19,6 +19,15 @@ final class AppState: ObservableObject {
     @Published var completedLevels: Set<Int>
     @Published var artworks: [Artwork] = []
     @Published var lastErrorMessage: String?
+    @Published private(set) var isUsingInMemoryFallback: Bool = false
+
+    @Published var lastToolRaw: String = UserDefaults.standard.string(forKey: "lastToolRaw") ?? Tool.brush.rawValue {
+        didSet { UserDefaults.standard.set(lastToolRaw, forKey: "lastToolRaw") }
+    }
+
+    @Published var lastColorHex: String = UserDefaults.standard.string(forKey: "lastColorHex") ?? "#1A1009" {
+        didSet { UserDefaults.standard.set(lastColorHex, forKey: "lastColorHex") }
+    }
 
     @Published var soundEnabled: Bool = {
         if UserDefaults.standard.object(forKey: "soundEnabled") == nil { return true }
@@ -61,6 +70,7 @@ final class AppState: ObservableObject {
 
         self.unlockedLevel = resolvedUnlocked
         self.completedLevels = mergedCompleted
+        self.isUsingInMemoryFallback = db.isUsingInMemoryFallback
         self.lastErrorMessage = db.loadErrorMessage
         SoundFX.isEnabled = self.soundEnabled
     }
@@ -79,27 +89,25 @@ final class AppState: ObservableObject {
     }
 
     @discardableResult
-    func addArtwork(_ art: Artwork, image: UIImage) -> Artwork {
+    func addArtwork(_ art: Artwork, image: UIImage) -> Artwork? {
         do {
             try store.saveArtworkPNG(filename: art.pngFilename, image: image)
         } catch {
             lastErrorMessage = "Failed to save artwork image: \(error.localizedDescription)"
+            return nil
         }
-        db.saveArtwork(art, pngFilename: art.pngFilename)
+        guard db.saveArtwork(art, pngFilename: art.pngFilename) else {
+            store.deleteArtworkPNG(filename: art.pngFilename)
+            lastErrorMessage = "Could not save your artwork to the gallery database. Please try again."
+            return nil
+        }
         artworks = db.fetchArtworks()
         return art
     }
 
     /// Saves a completed level artwork ONCE (preserving duration and metadata) and advances progress.
     @discardableResult
-    func completeLevel(_ levelId: Int, image: UIImage, durationSeconds: Int) -> Artwork {
-        completedLevels.insert(levelId)
-        let maxLevel = LevelData.allLevels.count
-        if levelId >= unlockedLevel && levelId < maxLevel {
-            unlockedLevel = levelId + 1
-        }
-        prog.markCompleted(levelId: levelId)
-
+    func completeLevel(_ levelId: Int, image: UIImage, durationSeconds: Int) -> Artwork? {
         let pngName = "\(UUID().uuidString).png"
         let art = Artwork(
             id: UUID(),
@@ -110,7 +118,16 @@ final class AppState: ObservableObject {
             levelId: levelId,
             pngFilename: pngName
         )
-        return addArtwork(art, image: image)
+        guard let saved = addArtwork(art, image: image) else {
+            return nil
+        }
+        completedLevels.insert(levelId)
+        let maxLevel = LevelData.allLevels.count
+        if levelId >= unlockedLevel && levelId < maxLevel {
+            unlockedLevel = levelId + 1
+        }
+        prog.markCompleted(levelId: levelId)
+        return saved
     }
 
     func saveReflectionNote(_ note: String, for artworkId: UUID) {

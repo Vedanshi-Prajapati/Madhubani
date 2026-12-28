@@ -8,13 +8,13 @@ final class CanvasStore: ObservableObject {
     @Published private(set) var canUndo = false
     @Published private(set) var canRedo = false
     @Published private(set) var hasArtwork = false
+    @Published private(set) var isFilling = false
 
     let strokeDidFinish = PassthroughSubject<UIImage?, Never>()
     let fillDidFinish   = PassthroughSubject<Bool, Never>()
 
     var displayScale: CGFloat = 2.0
     private(set) var lastCanvasSize: CGSize = .zero
-    private var fillInProgress = false
 
     init() {
         $engine
@@ -63,35 +63,46 @@ final class CanvasStore: ObservableObject {
     }
 
     func applyFill(at point: CGPoint, canvasSize: CGSize) {
-        guard !fillInProgress, canvasSize.width > 0, canvasSize.height > 0 else { return }
+        guard !isFilling, canvasSize.width > 0, canvasSize.height > 0 else { return }
         guard let data = engine.prepareFillData(canvasSize: canvasSize, scale: displayScale) else { return }
-        fillInProgress = true
+        isFilling = true
 
-        let (inkBoundary, templateBoundary, fill, color, dilRadius, currentFill, preSnapshot) = data
+        let (inkBoundary, templateBoundary, fill, color, dilRadius, currentFill, preSnapshot, symmetryOn) = data
         let scale = displayScale
 
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            guard let mask = FloodFill.mask(
-                boundary: inkBoundary,
-                templateBoundary: templateBoundary,
-                tapPoint: point,
-                canvasSize: canvasSize,
-                dilationRadius: dilRadius,
-                scale: scale
-            ) else {
-                DispatchQueue.main.async {
-                    self?.fillInProgress = false
-                    self?.fillDidFinish.send(false)
+            var seedPoints = [point]
+            if symmetryOn {
+                let mirrored = CGPoint(x: canvasSize.width - point.x, y: point.y)
+                if abs(mirrored.x - point.x) > 4 {
+                    seedPoints.append(mirrored)
                 }
-                return
             }
-            let filled = FloodFill.applyFill(mask: mask, fill: fill, color: color, size: canvasSize, scale: scale)
-            let merged = FloodFill.merge(currentFill, with: filled, size: canvasSize, scale: scale)
+
+            var merged = currentFill
+            var didFillAny = false
+            for seed in seedPoints {
+                guard let mask = FloodFill.mask(
+                    boundary: inkBoundary,
+                    templateBoundary: templateBoundary,
+                    tapPoint: seed,
+                    canvasSize: canvasSize,
+                    dilationRadius: dilRadius,
+                    scale: scale
+                ) else { continue }
+                let filled = FloodFill.applyFill(mask: mask, fill: fill, color: color, size: canvasSize, scale: scale)
+                merged = FloodFill.merge(merged, with: filled, size: canvasSize, scale: scale)
+                didFillAny = true
+            }
+
             DispatchQueue.main.async {
-                self?.engine.setFillLayer(merged, commitSnapshot: preSnapshot)
-                self?.fillInProgress = false
-                self?.objectWillChange.send()
-                self?.fillDidFinish.send(true)
+                guard let self else { return }
+                if didFillAny {
+                    self.engine.setFillLayer(merged, commitSnapshot: preSnapshot)
+                    self.objectWillChange.send()
+                }
+                self.isFilling = false
+                self.fillDidFinish.send(didFillAny)
             }
         }
     }

@@ -165,6 +165,7 @@ final class CanvasUIView: UIView {
     private var panGesture: UIPanGestureRecognizer!
     private var undoTapGesture: UITapGestureRecognizer!
     private var redoTapGesture: UITapGestureRecognizer!
+    private var fillTapGesture: UITapGestureRecognizer!
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -211,6 +212,21 @@ final class CanvasUIView: UIView {
         redoTapGesture.delegate = self
         addGestureRecognizer(redoTapGesture)
 
+        undoTapGesture.require(toFail: pinchGesture)
+        undoTapGesture.require(toFail: panGesture)
+        redoTapGesture.require(toFail: pinchGesture)
+        redoTapGesture.require(toFail: panGesture)
+
+        fillTapGesture = UITapGestureRecognizer(target: self, action: #selector(handleFillTap(_:)))
+        fillTapGesture.numberOfTouchesRequired = 1
+        fillTapGesture.numberOfTapsRequired = 1
+        fillTapGesture.delegate = self
+        fillTapGesture.require(toFail: undoTapGesture)
+        fillTapGesture.require(toFail: redoTapGesture)
+        fillTapGesture.require(toFail: pinchGesture)
+        fillTapGesture.require(toFail: panGesture)
+        addGestureRecognizer(fillTapGesture)
+
         let pencilInteraction = UIPencilInteraction()
         pencilInteraction.delegate = self
         addInteraction(pencilInteraction)
@@ -245,21 +261,29 @@ final class CanvasUIView: UIView {
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard touches.count == 1, let t = touches.first else {
+        // Multi-touch cancels any in-progress single-finger preview so pinch/pan never leaves stray dots.
+        if (event?.allTouches?.count ?? touches.count) > 1 {
+            strokePoints.removeAll()
+            maxPressureWidth = nil
             clearLivePreview()
             return
         }
-        let p = t.location(in: drawContainer)
-        if activeTool == .bucket || activeTool == .pattern {
-            delegate?.canvasDidFill(at: p, size: drawContainer.bounds.size)
+        guard activeTool == .brush || activeTool == .eraser, let t = touches.first else {
             return
         }
+        let p = t.location(in: drawContainer)
         strokePoints = [p]
         maxPressureWidth = pressureAdjustedWidth(for: t)
         updateLivePreview()
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if (event?.allTouches?.count ?? touches.count) > 1 {
+            strokePoints.removeAll()
+            maxPressureWidth = nil
+            clearLivePreview()
+            return
+        }
         guard activeTool == .brush || activeTool == .eraser,
               touches.count == 1,
               let t = touches.first else { return }
@@ -320,8 +344,9 @@ final class CanvasUIView: UIView {
         var renderSets: [[CGPoint]] = []
         if activeTool == .eraser {
             renderSets = bases
-            liveStrokeLayer.strokeColor = paperPreviewColor.withAlphaComponent(0.92).cgColor
+            liveStrokeLayer.strokeColor = UIColor(hex: 0x765331).withAlphaComponent(0.38).cgColor
             liveStrokeLayer.lineWidth = eraserWidth
+            liveStrokeLayer.lineDashPattern = [4, 4]
         } else {
             for base in bases {
                 if doubleStrokeOn && base.count >= 2 {
@@ -334,6 +359,7 @@ final class CanvasUIView: UIView {
             }
             liveStrokeLayer.strokeColor = strokeColor.cgColor
             liveStrokeLayer.lineWidth = maxPressureWidth ?? strokeWidth
+            liveStrokeLayer.lineDashPattern = nil
         }
 
         for pts in renderSets {
@@ -385,6 +411,11 @@ final class CanvasUIView: UIView {
     }
 
     @objc private func handlePinch(_ gr: UIPinchGestureRecognizer) {
+        if gr.state == .began {
+            strokePoints.removeAll()
+            maxPressureWidth = nil
+            clearLivePreview()
+        }
         if gr.state == .changed || gr.state == .ended {
             let anchor = gr.location(in: self)
             delegate?.canvasDidPinch(scale: gr.scale, anchor: anchor)
@@ -393,12 +424,23 @@ final class CanvasUIView: UIView {
     }
 
     @objc private func handlePan(_ gr: UIPanGestureRecognizer) {
+        if gr.state == .began {
+            strokePoints.removeAll()
+            maxPressureWidth = nil
+            clearLivePreview()
+        }
         guard gr.numberOfTouches == 2 else { return }
         if gr.state == .changed {
             let t = gr.translation(in: self)
             delegate?.canvasDidPan(translation: CGSize(width: t.x, height: t.y))
             gr.setTranslation(.zero, in: self)
         }
+    }
+
+    @objc private func handleFillTap(_ gr: UITapGestureRecognizer) {
+        guard gr.state == .ended, activeTool == .bucket || activeTool == .pattern else { return }
+        let p = gr.location(in: drawContainer)
+        delegate?.canvasDidFill(at: p, size: drawContainer.bounds.size)
     }
 
     @objc private func handleUndoTap(_ gr: UITapGestureRecognizer) {
@@ -423,6 +465,9 @@ extension CanvasUIView: UIGestureRecognizerDelegate {
         if gr == panGesture {
             return (gr as? UIPanGestureRecognizer)?.numberOfTouches ?? 0 >= 2
         }
+        if gr == fillTapGesture {
+            return activeTool == .bucket || activeTool == .pattern
+        }
         return true
     }
 
@@ -437,7 +482,14 @@ extension CanvasUIView: UIGestureRecognizerDelegate {
 
 extension CanvasUIView: UIPencilInteractionDelegate {
     func pencilInteractionDidTap(_ interaction: UIPencilInteraction) {
-        delegate?.canvasDidPencilDoubleTap()
+        switch UIPencilInteraction.preferredTapAction {
+        case .switchEraser, .switchPrevious:
+            delegate?.canvasDidPencilDoubleTap()
+        case .ignore:
+            break
+        default:
+            delegate?.canvasDidPencilDoubleTap()
+        }
     }
 }
 

@@ -6,6 +6,7 @@ enum SoundFX {
     private static var bgmPlayer: AVAudioPlayer?
     private static var interruptionObserver: NSObjectProtocol?
     private static var shouldResumeAfterInterruption = false
+    private static var pauseWorkItem: DispatchWorkItem?
 
     static var isEnabled: Bool = true
 
@@ -28,6 +29,8 @@ enum SoundFX {
     }
 
     static func startBackgroundMusic(named name: String = "bgm", ext: String = "wav") {
+        pauseWorkItem?.cancel()
+        pauseWorkItem = nil
         guard isEnabled else { return }
         registerInterruptionObserver()
 
@@ -61,14 +64,20 @@ enum SoundFX {
     }
 
     static func pauseBackgroundMusic() {
+        pauseWorkItem?.cancel()
         guard let player = bgmPlayer, player.isPlaying else { return }
         player.setVolume(0.0, fadeDuration: 0.25)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
+        let work = DispatchWorkItem {
             bgmPlayer?.pause()
+            pauseWorkItem = nil
         }
+        pauseWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.28, execute: work)
     }
 
     static func stopBackgroundMusic() {
+        pauseWorkItem?.cancel()
+        pauseWorkItem = nil
         bgmPlayer?.stop()
         bgmPlayer = nil
         shouldResumeAfterInterruption = false

@@ -6,6 +6,7 @@ final class PersistenceController {
 
     let container: NSPersistentContainer
     private(set) var loadErrorMessage: String?
+    private(set) var isUsingInMemoryFallback: Bool = false
 
     private init() {
         let model = Self.model
@@ -25,6 +26,7 @@ final class PersistenceController {
 
         // Graceful fallback to in-memory store if on-disk store ever fails to open
         if let error = capturedError {
+            isUsingInMemoryFallback = true
             loadErrorMessage = "Could not load saved gallery (\(error.localizedDescription)). Changes may not persist across launches."
             print("Core Data load warning, falling back to in-memory store:", error)
             let memoryDescription = NSPersistentStoreDescription()
@@ -99,7 +101,8 @@ final class PersistenceController {
         }
     }
 
-    func saveArtwork(_ art: Artwork, pngFilename: String) {
+    @discardableResult
+    func saveArtwork(_ art: Artwork, pngFilename: String) -> Bool {
         let ctx = container.viewContext
         let req = NSFetchRequest<ArtworkEntity>(entityName: "ArtworkEntity")
         req.predicate = NSPredicate(format: "id == %@", art.id as CVarArg)
@@ -113,7 +116,7 @@ final class PersistenceController {
         entity.levelId         = art.levelId.map(Int32.init) ?? -1
         entity.pngFilename     = pngFilename
         entity.reflectionNote  = art.reflectionNote
-        save()
+        return save()
     }
 
     func updateReflectionNote(for id: UUID, note: String?) {
