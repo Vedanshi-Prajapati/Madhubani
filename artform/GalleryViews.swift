@@ -73,7 +73,10 @@ struct GalleryView: View {
                 Text("\(app.artworks.count) \(app.artworks.count == 1 ? "piece" : "pieces")")
                     .font(MTheme.fraunces(size: 13, weight: .medium, relativeTo: .subheadline))
                     .foregroundColor(MTheme.textMuted)
+                    .padding(.trailing, 8)
             }
+            SoundToggleButton()
+                .environmentObject(app)
         }
         .padding(.horizontal, 20)
         .padding(.top, 14)

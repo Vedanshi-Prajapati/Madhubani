@@ -279,12 +279,16 @@ private struct HideFloatingTabBarModifier: ViewModifier {
         content
             .onAppear {
                 if hidden {
-                    hideTokens.wrappedValue.insert(token)
+                    DispatchQueue.main.async {
+                        hideTokens.wrappedValue.insert(token)
+                    }
                 }
             }
             .onDisappear {
                 if hidden {
-                    hideTokens.wrappedValue.remove(token)
+                    DispatchQueue.main.async {
+                        hideTokens.wrappedValue.remove(token)
+                    }
                 }
             }
     }

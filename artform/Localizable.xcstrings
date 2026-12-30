@@ -37,7 +37,6 @@
       }
     },
     "%lld percent": {},
-    "%lld%%": {},
     "Allow Madhubani to add photos in Settings so you can save your artworks.": {
       "localizations": {
         "hi": {
@@ -48,17 +47,7 @@
         }
       }
     },
-    "Assist": {
-      "extractionState": "stale",
-      "localizations": {
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "सहायता"
-          }
-        }
-      }
-    },
+    "Ambient music": {},
     "Assist mode, enables smoothing and mirror symmetry": {},
     "Back to Gallery": {},
     "Back to Journey": {},
@@ -73,17 +62,6 @@
       }
     },
     "Back to Level Intro": {},
-    "Brush Stroke": {
-      "extractionState": "stale",
-      "localizations": {
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "ब्रश रेखा"
-          }
-        }
-      }
-    },
     "Cancel": {
       "localizations": {
         "hi": {
@@ -202,19 +180,7 @@
       }
     },
     "Double tap to reset zoom to 100 percent": {},
-    "Double tap to select, tap again or press and hold for options": {},
     "Double tap to show Start button": {},
-    "Draw": {
-      "extractionState": "stale",
-      "localizations": {
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "चित्रण"
-          }
-        }
-      }
-    },
     "Draw mode": {},
     "Draw on the canvas before completing this level": {},
     "Draw on the canvas first to save": {},
@@ -224,28 +190,6 @@
           "stringUnit": {
             "state": "needs_review",
             "value": "एक ऐसी दुनिया में प्रवेश करें जहाँ हर रेखा एक अनुष्ठान है और हर रंग प्रकृति है।"
-          }
-        }
-      }
-    },
-    "Eraser Size": {
-      "extractionState": "stale",
-      "localizations": {
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "रबर आकार"
-          }
-        }
-      }
-    },
-    "Fill Pattern": {
-      "extractionState": "stale",
-      "localizations": {
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "भरण पैटर्न"
           }
         }
       }
@@ -316,18 +260,7 @@
     "Loading Madhubani": {},
     "Madhubani": {},
     "MITHILA HERITAGE  ·  %@": {},
-    "MOTIF": {
-      "extractionState": "stale",
-      "localizations": {
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "आकृति"
-          }
-        }
-      }
-    },
-    "Mute audio": {},
+    "Mute Sound": {},
     "NEXT LEVEL": {
       "localizations": {
         "hi": {
@@ -369,6 +302,7 @@
       }
     },
     "Opens artwork details": {},
+    "Opens sound menu to mute or choose Bansuri, Tanpura, Singing Bowl, or Wind Chimes": {},
     "Opens traditional Madhubani pigment palettes": {},
     "Photos Access Needed": {
       "localizations": {
@@ -390,17 +324,6 @@
         }
       }
     },
-    "Redo": {
-      "extractionState": "stale",
-      "localizations": {
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "फिर से करें"
-          }
-        }
-      }
-    },
     "Save": {
       "localizations": {
         "hi": {
@@ -413,40 +336,7 @@
     },
     "Save artwork to Gallery": {},
     "Save artwork to Photos": {},
-    "Saved to Gallery": {
-      "extractionState": "stale",
-      "localizations": {
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "गैलरी में सहेजा गया"
-          }
-        }
-      }
-    },
-    "Saved to Photos": {
-      "extractionState": "stale",
-      "localizations": {
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "फ़ोटो में सहेजा गया"
-          }
-        }
-      }
-    },
     "Saves your drawing and unlocks the next level": {},
-    "Share": {
-      "extractionState": "stale",
-      "localizations": {
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "साझा करें"
-          }
-        }
-      }
-    },
     "Share artwork": {},
     "Start": {
       "localizations": {
@@ -498,17 +388,6 @@
         }
       }
     },
-    "Tap inside an open area to fill": {
-      "extractionState": "stale",
-      "localizations": {
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "रंग भरने के लिए किसी खुले भाग पर टैप करें"
-          }
-        }
-      }
-    },
     "Temporary session — changes won’t persist across launches.": {
       "localizations": {
         "hi": {
@@ -520,42 +399,8 @@
       }
     },
     "This removes “%@” from your Gallery permanently.": {},
-    "TIME": {
-      "extractionState": "stale",
-      "localizations": {
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "समय"
-          }
-        }
-      }
-    },
     "Time spent: %@": {},
-    "Toggles ambient tanpura music and sound effects": {},
-    "Tools": {
-      "extractionState": "stale",
-      "localizations": {
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "उपकरण"
-          }
-        }
-      }
-    },
-    "Undo": {
-      "extractionState": "stale",
-      "localizations": {
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "पूर्ववत करें"
-          }
-        }
-      }
-    },
-    "Unmute audio": {},
+    "Unmute Sound": {},
     "View": {
       "localizations": {
         "hi": {

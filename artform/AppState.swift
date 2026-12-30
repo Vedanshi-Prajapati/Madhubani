@@ -29,6 +29,16 @@ final class AppState: ObservableObject {
         didSet { UserDefaults.standard.set(lastColorHex, forKey: "lastColorHex") }
     }
 
+    @Published var bgmTrack: BGMTrack = {
+        let raw = UserDefaults.standard.string(forKey: "bgmTrack") ?? BGMTrack.bansuri.rawValue
+        return BGMTrack(rawValue: raw) ?? .bansuri
+    }() {
+        didSet {
+            UserDefaults.standard.set(bgmTrack.rawValue, forKey: "bgmTrack")
+            SoundFX.switchTrack(to: bgmTrack)
+        }
+    }
+
     @Published var soundEnabled: Bool = {
         if UserDefaults.standard.object(forKey: "soundEnabled") == nil { return true }
         return UserDefaults.standard.bool(forKey: "soundEnabled")
@@ -72,6 +82,7 @@ final class AppState: ObservableObject {
         self.completedLevels = mergedCompleted
         self.isUsingInMemoryFallback = db.isUsingInMemoryFallback
         self.lastErrorMessage = db.loadErrorMessage
+        SoundFX.currentTrack = self.bgmTrack
         SoundFX.isEnabled = self.soundEnabled
     }
 

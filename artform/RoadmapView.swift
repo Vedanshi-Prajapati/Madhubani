@@ -64,7 +64,9 @@ struct RoadmapView: View {
         .environment(\.openNextLevel, { nextLevelId in
             navPath = NavigationPath()
             if nextLevelId <= LevelData.allLevels.count {
-                navPath.append(nextLevelId)
+                DispatchQueue.main.async {
+                    navPath.append(nextLevelId)
+                }
             }
         })
     }
@@ -89,8 +91,8 @@ struct RoadmapView: View {
                     .tracking(1.12)
                     .foregroundColor(MTheme.textSubtle)
                 Spacer()
-                let pct = Int((Double(app.completedLevels.count) / Double(max(1, totalLevels))) * 100)
-                Text("\(pct)%")
+                let progressRatio = Double(app.completedLevels.count) / Double(max(1, totalLevels))
+                Text(progressRatio, format: .percent.precision(.fractionLength(0)))
                     .font(MTheme.luminari(size: 16, relativeTo: .caption1))
                     .tracking(1.28)
                     .foregroundColor(MTheme.textSubtle)

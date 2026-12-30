@@ -2,13 +2,52 @@ import AudioToolbox
 import AVFoundation
 import UIKit
 
+enum BGMTrack: String, CaseIterable, Identifiable {
+    case bansuri
+    case tanpura
+    case singingBowl
+    case windChimes
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .bansuri:     return "Bansuri"
+        case .tanpura:     return "Tanpura"
+        case .singingBowl: return "Singing Bowl"
+        case .windChimes:  return "Wind Chimes"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .bansuri:     return "wind"
+        case .tanpura:     return "waveform"
+        case .singingBowl: return "circle.circle"
+        case .windChimes:  return "sparkles"
+        }
+    }
+
+    var resourceName: String {
+        switch self {
+        case .bansuri:     return "bgm_bansuri"
+        case .tanpura:     return "bgm_tanpura"
+        case .singingBowl: return "bgm_bowl"
+        case .windChimes:  return "bgm_chimes"
+        }
+    }
+}
+
 enum SoundFX {
+    private static let sessionQueue = DispatchQueue(label: "com.vedanshi.madhubani.audioSession", qos: .userInitiated)
     private static var bgmPlayer: AVAudioPlayer?
+    private static var activeTrack: BGMTrack?
     private static var interruptionObserver: NSObjectProtocol?
     private static var shouldResumeAfterInterruption = false
-    private static var pauseWorkItem: DispatchWorkItem?
+    private static var targetVolume: Float = 0.85
 
     static var isEnabled: Bool = true
+    static var currentTrack: BGMTrack = .bansuri
 
     static func playTap() {
         Haptics.selection()
@@ -28,59 +67,83 @@ enum SoundFX {
         AudioServicesPlaySystemSound(1025)
     }
 
-    static func startBackgroundMusic(named name: String = "bgm", ext: String = "wav") {
-        pauseWorkItem?.cancel()
-        pauseWorkItem = nil
+    static func startBackgroundMusic(track: BGMTrack? = nil) {
+        if let track { currentTrack = track }
         guard isEnabled else { return }
         registerInterruptionObserver()
 
-        if let player = bgmPlayer {
+        if let player = bgmPlayer, activeTrack == currentTrack {
+            player.volume = targetVolume
             if !player.isPlaying {
-                player.play()
-                player.setVolume(0.22, fadeDuration: 0.6)
+                sessionQueue.async {
+                    Self.activateSessionSync()
+                    _ = player.play()
+                }
             }
             return
         }
 
-        guard let url = Bundle.main.url(forResource: name, withExtension: ext) else { return }
-        DispatchQueue.global(qos: .utility).async {
-            let session = AVAudioSession.sharedInstance()
-            try? session.setCategory(.ambient, options: .mixWithOthers)
-            try? session.setActive(true)
-            guard let player = try? AVAudioPlayer(contentsOf: url) else { return }
-            player.numberOfLoops = -1
-            player.volume = 0.0
-            player.prepareToPlay()
-            player.play()
-            player.setVolume(0.22, fadeDuration: 0.8)
-            DispatchQueue.main.async {
-                if isEnabled {
-                    bgmPlayer = player
-                } else {
-                    player.stop()
+        // Stop any previous player cleanly before starting the selected track.
+        bgmPlayer?.stop()
+        bgmPlayer = nil
+        activeTrack = nil
+
+        let target = currentTrack
+        guard let url = Bundle.main.url(forResource: target.resourceName, withExtension: "wav") else {
+            print("SoundFX: Missing audio resource \(target.resourceName).wav in bundle")
+            return
+        }
+
+        let volume = targetVolume
+        sessionQueue.async {
+            guard isEnabled, currentTrack == target else { return }
+            Self.activateSessionSync()
+            do {
+                let player = try AVAudioPlayer(contentsOf: url)
+                player.numberOfLoops = -1
+                player.volume = volume
+                player.prepareToPlay()
+                let started = player.play()
+                print("SoundFX: playing \(target.resourceName).wav (started=\(started), vol=\(volume), dur=\(player.duration))")
+                DispatchQueue.main.async {
+                    if isEnabled && currentTrack == target {
+                        bgmPlayer = player
+                        activeTrack = target
+                    } else {
+                        player.stop()
+                    }
                 }
+            } catch {
+                print("SoundFX: Failed to load \(target.resourceName).wav:", error)
             }
         }
     }
 
+    static func switchTrack(to track: BGMTrack) {
+        currentTrack = track
+        guard isEnabled else { return }
+        startBackgroundMusic(track: track)
+    }
+
     static func pauseBackgroundMusic() {
-        pauseWorkItem?.cancel()
-        guard let player = bgmPlayer, player.isPlaying else { return }
-        player.setVolume(0.0, fadeDuration: 0.25)
-        let work = DispatchWorkItem {
-            bgmPlayer?.pause()
-            pauseWorkItem = nil
-        }
-        pauseWorkItem = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.28, execute: work)
+        bgmPlayer?.pause()
     }
 
     static func stopBackgroundMusic() {
-        pauseWorkItem?.cancel()
-        pauseWorkItem = nil
         bgmPlayer?.stop()
         bgmPlayer = nil
+        activeTrack = nil
         shouldResumeAfterInterruption = false
+    }
+
+    private static func activateSessionSync() {
+        let session = AVAudioSession.sharedInstance()
+        do {
+            try session.setCategory(.playback, options: [.mixWithOthers])
+            try session.setActive(true)
+        } catch {
+            print("SoundFX: AVAudioSession error:", error)
+        }
     }
 
     private static func registerInterruptionObserver() {
@@ -100,9 +163,11 @@ enum SoundFX {
                 guard shouldResumeAfterInterruption, isEnabled else { return }
                 let optionsRaw = notification.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
                 let options = AVAudioSession.InterruptionOptions(rawValue: optionsRaw)
-                if options.contains(.shouldResume) {
-                    try? AVAudioSession.sharedInstance().setActive(true)
-                    bgmPlayer?.play()
+                if options.contains(.shouldResume), let player = bgmPlayer {
+                    sessionQueue.async {
+                        Self.activateSessionSync()
+                        if isEnabled { _ = player.play() }
+                    }
                 }
             @unknown default:
                 break

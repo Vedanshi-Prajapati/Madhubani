@@ -94,9 +94,34 @@ struct SoundToggleButton: View {
     @EnvironmentObject private var app: AppState
 
     var body: some View {
-        Button {
-            app.soundEnabled.toggle()
-            Haptics.selection()
+        Menu {
+            Button {
+                app.soundEnabled.toggle()
+                Haptics.selection()
+            } label: {
+                Label(
+                    app.soundEnabled ? "Mute Sound" : "Unmute Sound",
+                    systemImage: app.soundEnabled ? "speaker.slash" : "speaker.wave.2"
+                )
+            }
+
+            Divider()
+
+            ForEach(BGMTrack.allCases) { track in
+                Button {
+                    app.bgmTrack = track
+                    if !app.soundEnabled {
+                        app.soundEnabled = true
+                    }
+                    Haptics.selection()
+                } label: {
+                    if app.soundEnabled && app.bgmTrack == track {
+                        Label(track.label, systemImage: "checkmark")
+                    } else {
+                        Label(track.label, systemImage: track.icon)
+                    }
+                }
+            }
         } label: {
             Image(systemName: app.soundEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
                 .font(.system(size: 14, weight: .semibold))
@@ -109,9 +134,9 @@ struct SoundToggleButton: View {
                         .shadow(color: Color.black.opacity(0.05), radius: 3, x: 0, y: 1)
                 )
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(app.soundEnabled ? "Mute audio" : "Unmute audio")
-        .accessibilityHint("Toggles ambient tanpura music and sound effects")
+        .accessibilityLabel("Ambient music")
+        .accessibilityValue(app.soundEnabled ? app.bgmTrack.label : "Muted")
+        .accessibilityHint("Opens sound menu to mute or choose Bansuri, Tanpura, Singing Bowl, or Wind Chimes")
     }
 }
 
