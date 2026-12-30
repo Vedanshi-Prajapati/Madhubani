@@ -127,17 +127,19 @@ enum MTheme {
                italic ? $0.localizedCaseInsensitiveContains("italic") : !$0.localizedCaseInsensitiveContains("italic")
            }) ?? UIFont.fontNames(forFamilyName: family).first {
             // OpenType variation axes matching established identity: SOFT = 0, WONK = 1, wght = requested weight
+            let variationAxes: [NSNumber: NSNumber] = [
+                NSNumber(value: 0x77676874): NSNumber(value: wght), // wght
+                NSNumber(value: 0x534F4654): NSNumber(value: 0.0),  // SOFT
+                NSNumber(value: 0x574F4E4B): NSNumber(value: 1.0)   // WONK
+            ]
             let desc = UIFontDescriptor(fontAttributes: [
                 .name: baseName,
-                UIFontDescriptor.AttributeName(rawValue: kCTFontVariationAttribute as String): [
-                    0x77676874: wght,
-                    0x534F4654: 0.0,
-                    0x574F4E4B: 1.0
-                ]
+                UIFontDescriptor.AttributeName(rawValue: kCTFontVariationAttribute as String): variationAxes
             ])
-            let baseFont = UIFont(descriptor: desc, size: size)
+            let safeSize = max(1, size)
+            let baseFont = UIFont(descriptor: desc, size: safeSize)
             let metrics = UIFontMetrics(forTextStyle: textStyle)
-            let scaledFont = maxScale.map { metrics.scaledFont(for: baseFont, maximumPointSize: size * $0) } ?? metrics.scaledFont(for: baseFont)
+            let scaledFont = maxScale.map { metrics.scaledFont(for: baseFont, maximumPointSize: safeSize * $0) } ?? metrics.scaledFont(for: baseFont)
             return Font(scaledFont)
         }
         return .system(textStyle.swiftUIStyle, design: .serif, weight: weight)

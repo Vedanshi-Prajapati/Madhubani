@@ -68,29 +68,25 @@ struct RootTabs: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            // Keep all three tab roots mounted so switching tabs preserves canvas drawings and navigation state.
-            ZStack {
+            TabView(selection: $selectedTab) {
                 RoadmapView()
                     .environmentObject(app)
-                    .opacity(selectedTab == 0 ? 1 : 0)
-                    .allowsHitTesting(selectedTab == 0)
-                    .accessibilityHidden(selectedTab != 0)
+                    .tag(0)
+                    .toolbar(.hidden, for: .tabBar)
 
                 NavigationStack {
                     GalleryView()
                         .environmentObject(app)
                 }
-                .opacity(selectedTab == 1 ? 1 : 0)
-                .allowsHitTesting(selectedTab == 1)
-                .accessibilityHidden(selectedTab != 1)
+                .tag(1)
+                .toolbar(.hidden, for: .tabBar)
 
                 NavigationStack {
                     FreeDrawView()
                         .environmentObject(app)
                 }
-                .opacity(selectedTab == 2 ? 1 : 0)
-                .allowsHitTesting(selectedTab == 2)
-                .accessibilityHidden(selectedTab != 2)
+                .tag(2)
+                .toolbar(.hidden, for: .tabBar)
             }
             .environment(\.tabBarHideTokens, $tabBarHideTokens)
             .environment(\.selectAppTab, { newTab in
