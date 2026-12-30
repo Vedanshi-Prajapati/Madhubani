@@ -85,16 +85,21 @@ struct FloatingToolbar: View {
     var onRedo: () -> Void
     @Binding var selectedColor: Color
     var onEraserSizeChange: ((CGFloat) -> Void)? = nil
+    var symmetryOn: Bool = false
+    var symmetryMode: SymmetryMode = .vertical
+    var onToggleSymmetry: (() -> Void)? = nil
+    var onSelectSymmetryMode: ((SymmetryMode) -> Void)? = nil
+    var canClear: Bool = false
+    var onClear: (() -> Void)? = nil
     var isMenuOpen: Binding<Bool>? = nil
 
-    @State private var isExpanded: Bool = true
     @State private var openMenu: OpenMenu? = nil
     @State private var selectedTheme: ColorTheme = .classic
     @State private var eraserSize: EraserSize = .medium
     @Namespace private var toolNamespace
 
     enum OpenMenu: Equatable {
-        case brush, pattern, palette, eraser
+        case brush, pattern, palette, eraser, symmetry
     }
 
     private var menuTransition: AnyTransition {
@@ -108,14 +113,9 @@ struct FloatingToolbar: View {
                     .transition(menuTransition)
             }
 
-            if isExpanded {
-                expandedPill
-            } else {
-                collapsedPill
-            }
+            expandedPill
         }
         .animation(reduceMotion ? .none : .spring(response: 0.26, dampingFraction: 0.78), value: openMenu)
-        .animation(reduceMotion ? .none : .spring(response: 0.30, dampingFraction: 0.78), value: isExpanded)
         .onChange(of: openMenu) { _, newValue in
             isMenuOpen?.wrappedValue = (newValue != nil)
         }
@@ -180,6 +180,26 @@ struct FloatingToolbar: View {
                 selectedColor: $selectedColor,
                 selectedTheme: $selectedTheme,
                 onDismiss: {}
+            )
+        case .symmetry:
+            VerticalMenu(
+                title: "Symmetry",
+                items: SymmetryMode.allCases.map {
+                    MenuItem(
+                        id: $0.rawValue,
+                        label: $0.label,
+                        subtitle: $0.subtitle,
+                        icon: $0.icon,
+                        isSelected: symmetryOn && symmetryMode == $0
+                    )
+                },
+                onSelect: { id in
+                    if let mode = SymmetryMode.allCases.first(where: { $0.rawValue == id }) {
+                        Haptics.selection()
+                        onSelectSymmetryMode?(mode)
+                    }
+                    openMenu = nil
+                }
             )
         }
     }
@@ -266,6 +286,24 @@ struct FloatingToolbar: View {
                 }
             )
 
+            if let onToggleSymmetry {
+                ToolbarButton(
+                    icon: symmetryMode.icon,
+                    label: "Symmetry",
+                    detail: symmetryOn ? symmetryMode.label : "Off",
+                    hint: "Double tap to toggle symmetry, press and hold for symmetry modes",
+                    hasSubmenu: true,
+                    isSelected: symmetryOn,
+                    action: {
+                        onToggleSymmetry()
+                        openMenu = nil
+                    },
+                    onLongPress: {
+                        openMenu = openMenu == .symmetry ? nil : .symmetry
+                    }
+                )
+            }
+
             pillDivider
 
             PaletteToolbarButton(selectedColor: selectedColor, isActive: openMenu == .palette) {
@@ -279,6 +317,7 @@ struct FloatingToolbar: View {
                 icon: "arrow.uturn.backward",
                 label: "Undo",
                 detail: nil,
+                hint: "Reverts the last stroke or fill",
                 hasSubmenu: false,
                 isSelected: false,
                 isDisabled: !canUndo,
@@ -296,6 +335,7 @@ struct FloatingToolbar: View {
                 icon: "arrow.uturn.forward",
                 label: "Redo",
                 detail: nil,
+                hint: "Restores the last undone stroke or fill",
                 hasSubmenu: false,
                 isSelected: false,
                 isDisabled: !canRedo,
@@ -309,50 +349,30 @@ struct FloatingToolbar: View {
                 }
             )
 
-            pillDivider
-
-            Button {
-                SoundFX.playTap()
-                openMenu = nil
-                isExpanded = false
-            } label: {
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(MTheme.ink)
-                    .frame(minWidth: 32, maxWidth: 40, minHeight: 44)
-                    .contentShape(Rectangle())
+            if let onClear {
+                ToolbarButton(
+                    icon: "trash",
+                    label: "Clear canvas",
+                    detail: nil,
+                    hint: "Opens confirmation to clear the drawing",
+                    hasSubmenu: false,
+                    isSelected: false,
+                    isDisabled: !canClear,
+                    action: {
+                        onClear()
+                        openMenu = nil
+                    },
+                    onLongPress: {
+                        onClear()
+                        openMenu = nil
+                    }
+                )
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Collapse toolbar")
         }
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 8)
         .padding(.vertical, 4)
-        .frame(maxWidth: 396)
+        .frame(maxWidth: 420)
         .background(pillBackground)
-    }
-
-    private var collapsedPill: some View {
-        Button {
-            SoundFX.playTap()
-            isExpanded = true
-        } label: {
-            HStack(spacing: 8) {
-                Image(systemName: activeToolIcon)
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundColor(MTheme.accent)
-                Text("Tools")
-                    .font(MTheme.fraunces(size: 13, weight: .medium, relativeTo: .footnote, maxScale: 1.35))
-                    .foregroundColor(MTheme.ink)
-                Image(systemName: "chevron.up")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundColor(MTheme.textMuted)
-            }
-            .padding(.horizontal, 18)
-            .padding(.vertical, 12)
-            .background(pillBackground)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Expand toolbar")
     }
 
     private var pillBackground: some View {
@@ -368,15 +388,6 @@ struct FloatingToolbar: View {
             .frame(width: 1, height: 22)
             .padding(.horizontal, 1)
             .accessibilityHidden(true)
-    }
-
-    private var activeToolIcon: String {
-        switch activeTool {
-        case .brush:   return "paintbrush.pointed"
-        case .bucket:  return "drop.fill"
-        case .pattern: return "paintbrush"
-        case .eraser:  return "eraser"
-        }
     }
 }
 
@@ -402,7 +413,7 @@ struct PaletteToolbarButton: View {
                     .overlay(Circle().strokeBorder(MTheme.ink.opacity(0.28), lineWidth: 1.5))
                     .shadow(color: selectedColor.opacity(0.35), radius: 2, x: 0, y: 1)
             }
-            .frame(minWidth: 36, maxWidth: 44, minHeight: 44)
+            .frame(minWidth: 32, maxWidth: .infinity, minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -629,6 +640,7 @@ struct ToolbarButton: View {
     let icon: String
     let label: String
     let detail: String?
+    var hint: String? = nil
     let hasSubmenu: Bool
     let isSelected: Bool
     var isDisabled: Bool = false
@@ -636,52 +648,54 @@ struct ToolbarButton: View {
     let action: () -> Void
     let onLongPress: () -> Void
 
+    @State private var suppressNextTap = false
+
     var body: some View {
         Button {
             guard !isDisabled else { return }
+            if suppressNextTap {
+                suppressNextTap = false
+                return
+            }
             SoundFX.playTap()
             action()
         } label: {
-            ZStack(alignment: .bottomTrailing) {
-                Image(systemName: icon)
-                    .font(.system(size: 17, weight: .medium))
-                    .foregroundColor(isDisabled ? MTheme.ink.opacity(0.24) : isSelected ? MTheme.accent : MTheme.ink)
-                    .frame(minWidth: 34, maxWidth: 42, minHeight: 40)
-
-                if hasSubmenu && !isDisabled {
-                    Circle()
-                        .fill(isSelected ? MTheme.accent : MTheme.textMuted.opacity(0.75))
-                        .frame(width: 4.5, height: 4.5)
-                        .padding(4)
-                }
-            }
-            .background {
-                if isSelected {
-                    let box = RoundedRectangle(cornerRadius: MTheme.radiusControl)
-                        .fill(MTheme.selectedFill)
-                        .overlay(RoundedRectangle(cornerRadius: MTheme.radiusControl).strokeBorder(MTheme.border, lineWidth: 1))
-                    if let ns = namespace {
-                        box.matchedGeometryEffect(id: "activeTool", in: ns)
-                    } else {
-                        box
+            Image(systemName: icon)
+                .font(.system(size: 17, weight: .medium))
+                .foregroundColor(isDisabled ? MTheme.ink.opacity(0.24) : isSelected ? MTheme.accent : MTheme.ink)
+                .frame(maxWidth: .infinity, minHeight: 40)
+                .background {
+                    if isSelected {
+                        let box = RoundedRectangle(cornerRadius: MTheme.radiusControl)
+                            .fill(MTheme.selectedFill)
+                            .overlay(RoundedRectangle(cornerRadius: MTheme.radiusControl).strokeBorder(MTheme.border, lineWidth: 1))
+                        if let ns = namespace {
+                            box.matchedGeometryEffect(id: "activeTool", in: ns)
+                        } else {
+                            box
+                        }
                     }
                 }
-            }
-            .frame(minWidth: 34, maxWidth: 44, minHeight: 44)
-            .contentShape(Rectangle())
+                .frame(minWidth: 32, maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .simultaneousGesture(
-            LongPressGesture(minimumDuration: 0.42).onEnded { _ in
+            LongPressGesture(minimumDuration: 0.40).onEnded { _ in
                 guard !isDisabled, hasSubmenu else { return }
+                suppressNextTap = true
                 Haptics.impact(.light)
                 onLongPress()
+                // Reset flag if user drags off the button and Button's action never fires.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                    suppressNextTap = false
+                }
             }
         )
         .disabled(isDisabled)
         .accessibilityLabel(label)
         .accessibilityValue(detail ?? "")
-        .accessibilityHint(hasSubmenu ? "Double tap to select, tap again or press and hold for options" : "")
+        .accessibilityHint(hint ?? (hasSubmenu ? "Double tap to select, tap again or press and hold for options" : ""))
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
         .accessibilityShowsLargeContentViewer {
             Label(label, systemImage: icon)
