@@ -1,5 +1,7 @@
 # Canvas Snapshot Rendering
 
-## Memory & Speed
-- Off-screen `CGContext` rendering keeps memory footprint low.
-- Asynchronous thumbnail generation for gallery saving.
+Implemented:
+- `CanvasEngine.renderedComposite(scale:backgroundColor:)` composites `fillLayer` and `inkLayer` off-screen via `UIGraphicsImageRenderer`.
+- `ArtworkStore.saveArtworkPNG` writes lossless PNG files atomically to `Documents/artworks/`.
+
+*Planned:* Cached thumbnail generation for large galleries.
