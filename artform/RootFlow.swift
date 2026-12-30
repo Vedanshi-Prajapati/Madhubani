@@ -55,8 +55,10 @@ struct RootTabs: View {
     @EnvironmentObject private var app: AppState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selectedTab: Int = 0
-    @State private var hideTabBar: Bool = false
+    @State private var tabBarHideTokens: Set<UUID> = []
     @Namespace private var tabNamespace
+
+    private var hideTabBar: Bool { !tabBarHideTokens.isEmpty }
 
     private let tabs: [(title: String, icon: String, selectedIcon: String)] = [
         ("Journey", "map", "map.fill"),
@@ -90,7 +92,7 @@ struct RootTabs: View {
                 .allowsHitTesting(selectedTab == 2)
                 .accessibilityHidden(selectedTab != 2)
             }
-            .environment(\.hideFloatingTabBar, $hideTabBar)
+            .environment(\.tabBarHideTokens, $tabBarHideTokens)
             .environment(\.selectAppTab, { newTab in
                 if reduceMotion {
                     selectedTab = newTab

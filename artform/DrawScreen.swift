@@ -19,6 +19,7 @@ struct DrawScreen: View {
     @State private var fillPattern: FillPattern = .dots
     @State private var assistOn = false
     @State private var symmetryOn = false
+    @State private var symmetryMode: SymmetryMode = .vertical
     @State private var selectedTab: DrawTab = .draw
     @State private var templateExpanded = false
     @State private var completePressed = false
@@ -30,6 +31,7 @@ struct DrawScreen: View {
     @State private var zoomScale: CGFloat = 1.0
     @State private var toolbarMenuOpen = false
     @State private var showLeaveConfirm = false
+    @State private var showClearConfirm = false
     @State private var isSaving = false
     @State private var toastText: String?
     @State private var toastWorkItem: DispatchWorkItem?
@@ -150,6 +152,7 @@ struct DrawScreen: View {
         }
         .onChange(of: assistOn) { _, val in store.config.stabilizerOn = val }
         .onChange(of: symmetryOn) { _, val in store.config.symmetryOn = val }
+        .onChange(of: symmetryMode) { _, val in store.config.symmetryMode = val }
         .onChange(of: selectedColor) { _, val in
             store.config.strokeColor = UIColor(val)
             app.lastColorHex = "#\(val.rgbHexKey())"
@@ -161,6 +164,15 @@ struct DrawScreen: View {
             Button("Keep Drawing", role: .cancel) {}
         } message: {
             Text("Your current drawing for this level hasn’t been completed yet.")
+        }
+        .confirmationDialog("Clear canvas?", isPresented: $showClearConfirm, titleVisibility: .visible) {
+            Button("Clear", role: .destructive) {
+                Haptics.notification(.warning)
+                store.clearAll()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("You can undo this immediately if you change your mind.")
         }
         .fullScreenCover(isPresented: $showCompletionSheet) {
             LevelCompleteSheet(levelId: levelId, savedArtwork: savedArtwork) {
@@ -388,6 +400,20 @@ struct DrawScreen: View {
             },
             selectedColor: $selectedColor,
             onEraserSizeChange: { store.config.eraserWidth = $0 },
+            symmetryOn: symmetryOn,
+            symmetryMode: symmetryMode,
+            onToggleSymmetry: {
+                symmetryOn.toggle()
+                Haptics.selection()
+                showToast(symmetryOn ? "\(symmetryMode.label) On" : "Symmetry Off")
+            },
+            onSelectSymmetryMode: { mode in
+                symmetryMode = mode
+                symmetryOn = true
+                showToast("\(mode.label) Symmetry")
+            },
+            canClear: store.hasArtwork,
+            onClear: { showClearConfirm = true },
             isMenuOpen: $toolbarMenuOpen
         )
     }
@@ -489,7 +515,7 @@ struct DrawScreen: View {
         selectedColor = Color(hex: app.lastColorHex)
 
         store.config.gapTolerance = 3
-        store.config.boundaryIncludesTemplate = true
+        store.config.boundaryIncludesTemplate = false
         store.config.fillBelowInk = true
         store.config.stabilizerOn = assistOn
         store.config.symmetryOn = symmetryOn
@@ -631,4 +657,20 @@ private extension UIColor {
         let b = CGFloat(hex & 0xFF) / 255.0
         self.init(red: r, green: g, blue: b, alpha: alpha)
     }
+}
+
+#Preview("Draw — Light") {
+    NavigationStack {
+        DrawScreen(templateImageName: "l1", levelId: 1)
+            .environmentObject(AppState())
+    }
+    .preferredColorScheme(.light)
+}
+
+#Preview("Draw — Dark") {
+    NavigationStack {
+        DrawScreen(templateImageName: "l1", levelId: 1)
+            .environmentObject(AppState())
+    }
+    .preferredColorScheme(.dark)
 }

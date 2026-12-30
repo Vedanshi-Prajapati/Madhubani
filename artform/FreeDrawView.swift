@@ -13,6 +13,7 @@ struct FreeDrawView: View {
     @State private var brushStroke: BrushStroke = .single
     @State private var assistOn = false
     @State private var symmetryOn = false
+    @State private var symmetryMode: SymmetryMode = .vertical
     @State private var selectedColor: Color = MTheme.ink
     @State private var fillPattern: FillPattern = .dots
     @State private var startTime = Date()
@@ -178,6 +179,7 @@ struct FreeDrawView: View {
         .onChange(of: brushStroke) { _, _ in applyBrushStroke() }
         .onChange(of: assistOn) { _, val in store.config.stabilizerOn = val }
         .onChange(of: symmetryOn) { _, val in store.config.symmetryOn = val }
+        .onChange(of: symmetryMode) { _, val in store.config.symmetryMode = val }
         .onChange(of: selectedColor) { _, val in
             store.config.strokeColor = UIColor(val)
             app.lastColorHex = "#\(val.rgbHexKey())"
@@ -201,23 +203,6 @@ struct FreeDrawView: View {
                 .foregroundColor(MTheme.textPrimary)
 
             Spacer()
-
-            Button {
-                showClearConfirm = true
-            } label: {
-                Image(systemName: "arrow.counterclockwise")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(store.hasArtwork ? MTheme.textSecondary : MTheme.textMuted.opacity(0.45))
-                    .frame(width: 44, height: 44)
-                    .background(
-                        Circle()
-                            .fill(MTheme.surfacePill)
-                            .overlay(Circle().strokeBorder(MTheme.border.opacity(0.8), lineWidth: 1))
-                    )
-            }
-            .buttonStyle(.plain)
-            .disabled(!store.hasArtwork)
-            .accessibilityLabel("Clear canvas")
 
             SoundToggleButton()
                 .environmentObject(app)
@@ -306,6 +291,20 @@ struct FreeDrawView: View {
             },
             selectedColor: $selectedColor,
             onEraserSizeChange: { store.config.eraserWidth = $0 },
+            symmetryOn: symmetryOn,
+            symmetryMode: symmetryMode,
+            onToggleSymmetry: {
+                symmetryOn.toggle()
+                Haptics.selection()
+                showToast(symmetryOn ? "\(symmetryMode.label) On" : "Symmetry Off")
+            },
+            onSelectSymmetryMode: { mode in
+                symmetryMode = mode
+                symmetryOn = true
+                showToast("\(mode.label) Symmetry")
+            },
+            canClear: store.hasArtwork,
+            onClear: { showClearConfirm = true },
             isMenuOpen: $toolbarMenuOpen
         )
     }
@@ -436,4 +435,20 @@ private extension UIColor {
         let b = CGFloat(hex & 0xFF) / 255.0
         self.init(red: r, green: g, blue: b, alpha: alpha)
     }
+}
+
+#Preview("Create — Light") {
+    NavigationStack {
+        FreeDrawView()
+            .environmentObject(AppState())
+    }
+    .preferredColorScheme(.light)
+}
+
+#Preview("Create — Dark") {
+    NavigationStack {
+        FreeDrawView()
+            .environmentObject(AppState())
+    }
+    .preferredColorScheme(.dark)
 }

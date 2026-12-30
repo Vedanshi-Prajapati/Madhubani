@@ -484,3 +484,19 @@ struct ArtworkDetailView: View {
         return "\(mins)m \(secs)s"
     }
 }
+
+#Preview("Gallery — Light") {
+    NavigationStack {
+        GalleryView()
+            .environmentObject(AppState())
+    }
+    .preferredColorScheme(.light)
+}
+
+#Preview("Gallery — Dark") {
+    NavigationStack {
+        GalleryView()
+            .environmentObject(AppState())
+    }
+    .preferredColorScheme(.dark)
+}
