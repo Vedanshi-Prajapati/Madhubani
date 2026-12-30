@@ -1,116 +1,626 @@
 {
-  "sourceLanguage" : "en",
-  "strings" : {
-    "Journey" : {
-      "localizations" : {
-        "hi" : { "stringUnit" : { "state" : "translated", "value" : "यात्रा" } }
+  "sourceLanguage": "en",
+  "strings": {
+    "": {},
+    "“%@”": {},
+    "%@ artwork": {},
+    "%@ pigment palette": {},
+    "%@. %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@. %2$@"
+          }
+        }
       }
     },
-    "Gallery" : {
-      "localizations" : {
-        "hi" : { "stringUnit" : { "state" : "translated", "value" : "गैलरी" } }
+    "%lld": {},
+    "%lld %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld %2$@"
+          }
+        }
       }
     },
-    "Create" : {
-      "localizations" : {
-        "hi" : { "stringUnit" : { "state" : "translated", "value" : "रचना" } }
+    "%lld of %lld levels completed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld of %2$lld levels completed"
+          }
+        }
       }
     },
-    "PROGRESS" : {
-      "localizations" : {
-        "hi" : { "stringUnit" : { "state" : "translated", "value" : "प्रगति" } }
+    "%lld percent": {},
+    "%lld%%": {},
+    "Allow Madhubani to add photos in Settings so you can save your artworks.": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "अपनी कलाकृतियाँ सहेजने के लिए सेटिंग्स में मधुबनी को फ़ोटो जोड़ने की अनुमति दें।"
+          }
+        }
       }
     },
-    "Start" : {
-      "localizations" : {
-        "hi" : { "stringUnit" : { "state" : "translated", "value" : "शुरू करें" } }
+    "Assist": {
+      "extractionState": "stale",
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "सहायता"
+          }
+        }
       }
     },
-    "START LEVEL" : {
-      "localizations" : {
-        "hi" : { "stringUnit" : { "state" : "translated", "value" : "स्तर शुरू करें" } }
+    "Assist mode, enables smoothing and mirror symmetry": {},
+    "Back to Gallery": {},
+    "Back to Journey": {},
+    "BACK TO JOURNEY": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "यात्रा पर लौटें"
+          }
+        }
       }
     },
-    "Welcome to" : {
-      "localizations" : {
-        "hi" : { "stringUnit" : { "state" : "translated", "value" : "स्वागत है" } }
+    "Back to Level Intro": {},
+    "Brush Stroke": {
+      "extractionState": "stale",
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ब्रश रेखा"
+          }
+        }
       }
     },
-    "STEP INSIDE" : {
-      "localizations" : {
-        "hi" : { "stringUnit" : { "state" : "translated", "value" : "अंदर आएँ" } }
+    "Cancel": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "रद्द करें"
+          }
+        }
       }
     },
-    "Draw" : {
-      "localizations" : {
-        "hi" : { "stringUnit" : { "state" : "translated", "value" : "चित्रण" } }
+    "Canvas zoom level": {},
+    "Clear": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "साफ़ करें"
+          }
+        }
       }
     },
-    "Assist" : {
-      "localizations" : {
-        "hi" : { "stringUnit" : { "state" : "translated", "value" : "सहायता" } }
+    "Clear canvas?": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "कैनवास साफ़ करें?"
+          }
+        }
       }
     },
-    "Complete" : {
-      "localizations" : {
-        "hi" : { "stringUnit" : { "state" : "translated", "value" : "पूर्ण" } }
+    "Close reference template": {},
+    "Color palette": {},
+    "Complete": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "पूर्ण"
+          }
+        }
       }
     },
-    "Completed" : {
-      "localizations" : {
-        "hi" : { "stringUnit" : { "state" : "translated", "value" : "पूर्ण हुआ" } }
+    "Complete a level or save a Free Draw to hang your first artwork here. Every master began with a single line.": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "अपनी पहली कलाकृति यहाँ सजाने के लिए कोई स्तर पूरा करें या मुक्त चित्रण सहेजें। हर कलाकार की शुरुआत एक रेखा से होती है।"
+          }
+        }
       }
     },
-    "NEXT LEVEL" : {
-      "localizations" : {
-        "hi" : { "stringUnit" : { "state" : "translated", "value" : "अगला स्तर" } }
+    "Complete earlier levels to unlock": {},
+    "Complete level": {},
+    "Completed": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "पूर्ण हुआ"
+          }
+        }
       }
     },
-    "BACK TO JOURNEY" : {
-      "localizations" : {
-        "hi" : { "stringUnit" : { "state" : "translated", "value" : "यात्रा पर लौटें" } }
+    "Create": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "रचना"
+          }
+        }
       }
     },
-    "Save" : {
-      "localizations" : {
-        "hi" : { "stringUnit" : { "state" : "translated", "value" : "सहेजें" } }
+    "Delete": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "हटाएँ"
+          }
+        }
       }
     },
-    "Share" : {
-      "localizations" : {
-        "hi" : { "stringUnit" : { "state" : "translated", "value" : "साझा करें" } }
+    "Delete artwork": {},
+    "Delete this artwork?": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "यह कलाकृति हटाएँ?"
+          }
+        }
       }
     },
-    "Delete" : {
-      "localizations" : {
-        "hi" : { "stringUnit" : { "state" : "translated", "value" : "हटाएँ" } }
+    "DIFFICULTY": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "कठिनाई"
+          }
+        }
       }
     },
-    "Cancel" : {
-      "localizations" : {
-        "hi" : { "stringUnit" : { "state" : "translated", "value" : "रद्द करें" } }
+    "Difficulty %lld out of 5": {},
+    "Discard & Leave": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "छोड़ें और बाहर जाएँ"
+          }
+        }
       }
     },
-    "Saved to Gallery" : {
-      "localizations" : {
-        "hi" : { "stringUnit" : { "state" : "translated", "value" : "गैलरी में सहेजा गया" } }
+    "Double tap to reset zoom to 100 percent": {},
+    "Double tap to select, tap again or press and hold for options": {},
+    "Double tap to show Start button": {},
+    "Draw": {
+      "extractionState": "stale",
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "चित्रण"
+          }
+        }
       }
     },
-    "Saved to Photos" : {
-      "localizations" : {
-        "hi" : { "stringUnit" : { "state" : "translated", "value" : "फ़ोटो में सहेजा गया" } }
+    "Draw mode": {},
+    "Draw on the canvas before completing this level": {},
+    "Draw on the canvas first to save": {},
+    "Enter a world where every line is a ritual and every color is nature.": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "एक ऐसी दुनिया में प्रवेश करें जहाँ हर रेखा एक अनुष्ठान है और हर रंग प्रकृति है।"
+          }
+        }
       }
     },
-    "Your Canvas is Waiting" : {
-      "localizations" : {
-        "hi" : { "stringUnit" : { "state" : "translated", "value" : "आपका कैनवास प्रतीक्षा कर रहा है" } }
+    "Eraser Size": {
+      "extractionState": "stale",
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "रबर आकार"
+          }
+        }
       }
     },
-    "Tools" : {
-      "localizations" : {
-        "hi" : { "stringUnit" : { "state" : "translated", "value" : "उपकरण" } }
+    "Fill Pattern": {
+      "extractionState": "stale",
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "भरण पैटर्न"
+          }
+        }
       }
-    }
+    },
+    "Free Draw": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "मुक्त चित्रण"
+          }
+        }
+      }
+    },
+    "Gallery": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "गैलरी"
+          }
+        }
+      }
+    },
+    "HOW ARTISANS BUILD THIS": {},
+    "Journey": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "यात्रा"
+          }
+        }
+      }
+    },
+    "Journey Piece": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "यात्रा कृति"
+          }
+        }
+      }
+    },
+    "Journey progress": {},
+    "Keep Drawing": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "चित्रण जारी रखें"
+          }
+        }
+      }
+    },
+    "Leave this level?": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "इस स्तर से बाहर जाएँ?"
+          }
+        }
+      }
+    },
+    "Level %lld": {},
+    "Loading Madhubani": {},
+    "Madhubani": {},
+    "MITHILA HERITAGE  ·  %@": {},
+    "MOTIF": {
+      "extractionState": "stale",
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "आकृति"
+          }
+        }
+      }
+    },
+    "Mute audio": {},
+    "NEXT LEVEL": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "अगला स्तर"
+          }
+        }
+      }
+    },
+    "Notice": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "सूचना"
+          }
+        }
+      }
+    },
+    "OK": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ठीक है"
+          }
+        }
+      }
+    },
+    "Open Settings": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "सेटिंग्स खोलें"
+          }
+        }
+      }
+    },
+    "Opens artwork details": {},
+    "Opens traditional Madhubani pigment palettes": {},
+    "Photos Access Needed": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "फ़ोटो की अनुमति आवश्यक है"
+          }
+        }
+      }
+    },
+    "PROGRESS": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "प्रगति"
+          }
+        }
+      }
+    },
+    "Redo": {
+      "extractionState": "stale",
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "फिर से करें"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "सहेजें"
+          }
+        }
+      }
+    },
+    "Save artwork to Gallery": {},
+    "Save artwork to Photos": {},
+    "Saved to Gallery": {
+      "extractionState": "stale",
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "गैलरी में सहेजा गया"
+          }
+        }
+      }
+    },
+    "Saved to Photos": {
+      "extractionState": "stale",
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "फ़ोटो में सहेजा गया"
+          }
+        }
+      }
+    },
+    "Saves your drawing and unlocks the next level": {},
+    "Share": {
+      "extractionState": "stale",
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "साझा करें"
+          }
+        }
+      }
+    },
+    "Share artwork": {},
+    "Start": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "शुरू करें"
+          }
+        }
+      }
+    },
+    "START LEVEL": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "स्तर शुरू करें"
+          }
+        }
+      }
+    },
+    "Start Level %lld, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Start Level %1$lld, %2$@"
+          }
+        }
+      }
+    },
+    "Start Level %lld: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Start Level %1$lld: %2$@"
+          }
+        }
+      }
+    },
+    "STEP INSIDE": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "अंदर आएँ"
+          }
+        }
+      }
+    },
+    "Tap inside an open area to fill": {
+      "extractionState": "stale",
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "रंग भरने के लिए किसी खुले भाग पर टैप करें"
+          }
+        }
+      }
+    },
+    "Temporary session — changes won’t persist across launches.": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "अस्थायी सत्र — बदलाव ऐप बंद करने पर सहेजे नहीं जाएँगे।"
+          }
+        }
+      }
+    },
+    "This removes “%@” from your Gallery permanently.": {},
+    "TIME": {
+      "extractionState": "stale",
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "समय"
+          }
+        }
+      }
+    },
+    "Time spent: %@": {},
+    "Toggles ambient tanpura music and sound effects": {},
+    "Tools": {
+      "extractionState": "stale",
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "उपकरण"
+          }
+        }
+      }
+    },
+    "Undo": {
+      "extractionState": "stale",
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "पूर्ववत करें"
+          }
+        }
+      }
+    },
+    "Unmute audio": {},
+    "View": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "देखें"
+          }
+        }
+      }
+    },
+    "View reference template": {},
+    "Welcome to": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "स्वागत है"
+          }
+        }
+      }
+    },
+    "Write a thought about your artwork…": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "अपनी कलाकृति के बारे में एक विचार लिखें…"
+          }
+        }
+      }
+    },
+    "You can undo this immediately if you change your mind.": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "यदि आपका विचार बदले तो आप इसे तुरंत पूर्ववत कर सकते हैं।"
+          }
+        }
+      }
+    },
+    "Your Canvas is Waiting": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "आपका कैनवास प्रतीक्षा कर रहा है"
+          }
+        }
+      }
+    },
+    "Your completed %@ artwork": {},
+    "Your current drawing for this level hasn’t been completed yet.": {
+      "localizations": {
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "इस स्तर का आपका वर्तमान चित्र अभी पूरा नहीं हुआ है।"
+          }
+        }
+      }
+    },
+    "Zoom %lld percent": {},
+    "Zoom in": {},
+    "Zoom out": {}
   },
-  "version" : "1.0"
+  "version": "1.0"
 }
