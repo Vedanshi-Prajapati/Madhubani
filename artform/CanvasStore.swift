@@ -67,15 +67,16 @@ final class CanvasStore: ObservableObject {
         guard let data = engine.prepareFillData(canvasSize: canvasSize, scale: displayScale) else { return }
         isFilling = true
 
-        let (inkBoundary, templateBoundary, fill, color, dilRadius, currentFill, preSnapshot, symmetryOn) = data
+        let (inkBoundary, templateBoundary, fill, color, dilRadius, currentFill, preSnapshot, symmetryOn, symmetryMode) = data
         let scale = displayScale
 
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            var seedPoints = [point]
-            if symmetryOn {
-                let mirrored = CGPoint(x: canvasSize.width - point.x, y: point.y)
-                if abs(mirrored.x - point.x) > 4 {
-                    seedPoints.append(mirrored)
+            var seedPoints: [CGPoint] = []
+            let candidates = symmetryOn ? symmetryMode.transform(point: point, in: canvasSize) : [point]
+            for candidate in candidates {
+                let isDuplicate = seedPoints.contains { hypot($0.x - candidate.x, $0.y - candidate.y) < 4 }
+                if !isDuplicate {
+                    seedPoints.append(candidate)
                 }
             }
 

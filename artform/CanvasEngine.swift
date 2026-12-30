@@ -1,6 +1,97 @@
 import SwiftUI
 import UIKit
 
+enum SymmetryMode: String, CaseIterable, Identifiable {
+    case vertical
+    case horizontal
+    case quad
+    case radial8
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .vertical:   return "Vertical"
+        case .horizontal: return "Horizontal"
+        case .quad:       return "Four-Way"
+        case .radial8:    return "Mandala (8-Way)"
+        }
+    }
+
+    var subtitle: String {
+        switch self {
+        case .vertical:   return "Left & right mirror"
+        case .horizontal: return "Top & bottom mirror"
+        case .quad:       return "4-quadrant lotus mirror"
+        case .radial8:    return "8-point radial symmetry"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .vertical:   return "arrow.left.and.right.righttriangle.left.righttriangle.right"
+        case .horizontal: return "arrow.up.and.down.righttriangle.up.righttriangle.down"
+        case .quad:       return "square.grid.2x2"
+        case .radial8:    return "sun.max"
+        }
+    }
+
+    func transform(point: CGPoint, in size: CGSize) -> [CGPoint] {
+        let cx = size.width / 2
+        let cy = size.height / 2
+        switch self {
+        case .vertical:
+            return [point, CGPoint(x: 2 * cx - point.x, y: point.y)]
+        case .horizontal:
+            return [point, CGPoint(x: point.x, y: 2 * cy - point.y)]
+        case .quad:
+            return [
+                point,
+                CGPoint(x: 2 * cx - point.x, y: point.y),
+                CGPoint(x: point.x, y: 2 * cy - point.y),
+                CGPoint(x: 2 * cx - point.x, y: 2 * cy - point.y)
+            ]
+        case .radial8:
+            let dx = point.x - cx
+            let dy = point.y - cy
+            return (0..<8).map { i in
+                let angle = CGFloat(i) * (.pi / 4.0)
+                let rx = dx * cos(angle) - dy * sin(angle)
+                let ry = dx * sin(angle) + dy * cos(angle)
+                return CGPoint(x: cx + rx, y: cy + ry)
+            }
+        }
+    }
+
+    func transform(polyline: [CGPoint], in size: CGSize) -> [[CGPoint]] {
+        let cx = size.width / 2
+        let cy = size.height / 2
+        switch self {
+        case .vertical:
+            return [polyline, polyline.map { CGPoint(x: 2 * cx - $0.x, y: $0.y) }]
+        case .horizontal:
+            return [polyline, polyline.map { CGPoint(x: $0.x, y: 2 * cy - $0.y) }]
+        case .quad:
+            return [
+                polyline,
+                polyline.map { CGPoint(x: 2 * cx - $0.x, y: $0.y) },
+                polyline.map { CGPoint(x: $0.x, y: 2 * cy - $0.y) },
+                polyline.map { CGPoint(x: 2 * cx - $0.x, y: 2 * cy - $0.y) }
+            ]
+        case .radial8:
+            return (0..<8).map { i in
+                let angle = CGFloat(i) * (.pi / 4.0)
+                let c = cos(angle), s = sin(angle)
+                return polyline.map { p in
+                    let dx = p.x - cx
+                    let dy = p.y - cy
+                    return CGPoint(x: cx + dx * c - dy * s, y: cy + dx * s + dy * c)
+                }
+            }
+        }
+    }
+}
+
 @MainActor
 struct CanvasEngine {
     enum PatternKind: String, CaseIterable {
@@ -17,9 +108,10 @@ struct CanvasEngine {
         var doubleStrokeOffset: CGFloat = 4.0
         var stabilizerOn: Bool = false
         var symmetryOn: Bool = false
+        var symmetryMode: SymmetryMode = .vertical
         var gapTolerance: Int = 3
         var dilationRadius: Int = 5
-        var boundaryIncludesTemplate: Bool = true
+        var boundaryIncludesTemplate: Bool = false
         var fillBelowInk: Bool = true
         var pattern: PatternKind = .dots
         var assistStrength: Double = 0.5
@@ -135,7 +227,7 @@ struct CanvasEngine {
 
     func renderedCompositeUIImage() -> UIImage? { renderedComposite() }
 
-    func prepareFillData(canvasSize: CGSize, scale: CGFloat = 2.0) -> (UIImage, UIImage?, FillStyle, UIColor, Int, UIImage?, LayerSnapshot, Bool)? {
+    func prepareFillData(canvasSize: CGSize, scale: CGFloat = 2.0) -> (UIImage, UIImage?, FillStyle, UIColor, Int, UIImage?, LayerSnapshot, Bool, SymmetryMode)? {
         guard let ink = inkLayer else { return nil }
 
         let fill: FillStyle
@@ -150,20 +242,17 @@ struct CanvasEngine {
         }
 
         let templateBound = config.boundaryIncludesTemplate ? templateBoundaryLayer : nil
-        return (ink, templateBound, fill, config.strokeColor, config.dilationRadius, fillLayer, makeSnapshot(), config.symmetryOn)
+        return (ink, templateBound, fill, config.strokeColor, config.dilationRadius, fillLayer, makeSnapshot(), config.symmetryOn, config.symmetryMode)
     }
 
-    /// Generates stroke paths (including true mirrored copy when symmetry is enabled).
+    /// Generates stroke paths (including symmetry copies according to the active SymmetryMode).
     func strokePolylines(from points: [CGPoint], canvasSize: CGSize) -> [[CGPoint]] {
         guard !points.isEmpty else { return [] }
         let primary = processed(points: points, canvasSize: canvasSize)
-        var sets: [[CGPoint]] = [primary]
         if config.symmetryOn {
-            let midX = canvasSize.width / 2
-            let mirrored = primary.map { CGPoint(x: 2 * midX - $0.x, y: $0.y) }
-            sets.append(mirrored)
+            return config.symmetryMode.transform(polyline: primary, in: canvasSize)
         }
-        return sets
+        return [primary]
     }
 
     /// Computes final rendered sub-paths (handles double-stroke and wavy offsets).
@@ -243,7 +332,22 @@ struct CanvasEngine {
         var pts = points
         if config.symmetryOn {
             let midX = canvasSize.width / 2
-            pts = pts.map { abs($0.x - midX) < 6 ? CGPoint(x: midX, y: $0.y) : $0 }
+            let midY = canvasSize.height / 2
+            switch config.symmetryMode {
+            case .vertical:
+                pts = pts.map { abs($0.x - midX) < 6 ? CGPoint(x: midX, y: $0.y) : $0 }
+            case .horizontal:
+                pts = pts.map { abs($0.y - midY) < 6 ? CGPoint(x: $0.x, y: midY) : $0 }
+            case .quad:
+                pts = pts.map {
+                    CGPoint(
+                        x: abs($0.x - midX) < 6 ? midX : $0.x,
+                        y: abs($0.y - midY) < 6 ? midY : $0.y
+                    )
+                }
+            case .radial8:
+                break
+            }
         }
         if config.stabilizerOn && pts.count > 2 {
             pts = lowPassSmooth(pts, alpha: 0.28)

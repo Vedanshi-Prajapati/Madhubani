@@ -43,7 +43,9 @@ struct CanvasView: UIViewRepresentable {
         uiView.doubleStrokeOn = store.config.doubleStrokeOn
         uiView.doubleStrokeOffset = store.config.doubleStrokeOffset
         uiView.wavyStroke = store.config.wavyStroke
+        uiView.stabilizerOn = store.config.stabilizerOn
         uiView.symmetryOn = store.config.symmetryOn
+        uiView.symmetryMode = store.config.symmetryMode
         uiView.paperPreviewColor = paperPreviewColor
         uiView.setCanvasTransform(scale: transform.scale, offset: transform.offset)
 
@@ -147,9 +149,18 @@ final class CanvasUIView: UIView {
     var doubleStrokeOn: Bool = false
     var doubleStrokeOffset: CGFloat = 4.0
     var wavyStroke: Bool = false
+    var stabilizerOn: Bool = false
     var paperPreviewColor: UIColor = UIColor(hex: 0xFBFCF8)
     var symmetryOn: Bool = false {
-        didSet { symmetryGuideLayer.isHidden = !symmetryOn }
+        didSet {
+            symmetryGuideLayer.isHidden = !symmetryOn
+            updateSymmetryGuidePath()
+        }
+    }
+    var symmetryMode: SymmetryMode = .vertical {
+        didSet {
+            if symmetryMode != oldValue { updateSymmetryGuidePath() }
+        }
     }
 
     private var strokePoints: [CGPoint] = []
@@ -242,11 +253,36 @@ final class CanvasUIView: UIView {
         inkLayerView.frame  = drawContainer.bounds
         liveStrokeLayer.frame = drawContainer.bounds
         symmetryGuideLayer.frame = drawContainer.bounds
+        updateSymmetryGuidePath()
+    }
 
+    private func updateSymmetryGuidePath() {
         let guide = UIBezierPath()
-        let midX = drawContainer.bounds.midX
-        guide.move(to: CGPoint(x: midX, y: 0))
-        guide.addLine(to: CGPoint(x: midX, y: drawContainer.bounds.height))
+        let w = drawContainer.bounds.width
+        let h = drawContainer.bounds.height
+        guard w > 0, h > 0 else { return }
+        let cx = w / 2
+        let cy = h / 2
+        switch symmetryMode {
+        case .vertical:
+            guide.move(to: CGPoint(x: cx, y: 0))
+            guide.addLine(to: CGPoint(x: cx, y: h))
+        case .horizontal:
+            guide.move(to: CGPoint(x: 0, y: cy))
+            guide.addLine(to: CGPoint(x: w, y: cy))
+        case .quad:
+            guide.move(to: CGPoint(x: cx, y: 0))
+            guide.addLine(to: CGPoint(x: cx, y: h))
+            guide.move(to: CGPoint(x: 0, y: cy))
+            guide.addLine(to: CGPoint(x: w, y: cy))
+        case .radial8:
+            let radius = max(w, h) * 0.72
+            for i in 0..<4 {
+                let angle = CGFloat(i) * (.pi / 4.0)
+                guide.move(to: CGPoint(x: cx - cos(angle) * radius, y: cy - sin(angle) * radius))
+                guide.addLine(to: CGPoint(x: cx + cos(angle) * radius, y: cy + sin(angle) * radius))
+            }
+        }
         symmetryGuideLayer.path = guide.cgPath
     }
 
@@ -309,6 +345,7 @@ final class CanvasUIView: UIView {
         strokePoints.removeAll()
         maxPressureWidth = nil
         clearLivePreview()
+        Haptics.impact(.soft)
         delegate?.canvasDidStroke(points: pts, size: drawContainer.bounds.size, pressureWidth: pw)
     }
 
@@ -336,10 +373,33 @@ final class CanvasUIView: UIView {
         let midX = size.width / 2
         let path = UIBezierPath()
 
-        var bases: [[CGPoint]] = [strokePoints]
+        var primary = strokePoints
         if symmetryOn {
-            bases.append(strokePoints.map { CGPoint(x: 2 * midX - $0.x, y: $0.y) })
+            let midY = size.height / 2
+            switch symmetryMode {
+            case .vertical:
+                primary = primary.map { abs($0.x - midX) < 6 ? CGPoint(x: midX, y: $0.y) : $0 }
+            case .horizontal:
+                primary = primary.map { abs($0.y - midY) < 6 ? CGPoint(x: $0.x, y: midY) : $0 }
+            case .quad:
+                primary = primary.map {
+                    CGPoint(
+                        x: abs($0.x - midX) < 6 ? midX : $0.x,
+                        y: abs($0.y - midY) < 6 ? midY : $0.y
+                    )
+                }
+            case .radial8:
+                break
+            }
         }
+        if stabilizerOn && primary.count > 2 {
+            primary = smoothPolyline(primary, alpha: 0.28)
+            primary = refineFolkShapePreview(primary)
+        }
+
+        let bases: [[CGPoint]] = symmetryOn
+            ? symmetryMode.transform(polyline: primary, in: size)
+            : [primary]
 
         var renderSets: [[CGPoint]] = []
         if activeTool == .eraser {
@@ -378,6 +438,51 @@ final class CanvasUIView: UIView {
 
     private func clearLivePreview() {
         liveStrokeLayer.path = nil
+    }
+
+    private func smoothPolyline(_ points: [CGPoint], alpha: CGFloat) -> [CGPoint] {
+        guard points.count > 2 else { return points }
+        var out = [points[0]]
+        var prev = points[0]
+        for p in points.dropFirst() {
+            let np = CGPoint(x: prev.x + alpha * (p.x - prev.x),
+                             y: prev.y + alpha * (p.y - prev.y))
+            out.append(np)
+            prev = np
+        }
+        return out
+    }
+
+    /// Mirrors CanvasEngine's folk-shape refinement so Assist mode snaps straight lines & closed loops live.
+    private func refineFolkShapePreview(_ points: [CGPoint]) -> [CGPoint] {
+        guard points.count >= 4, let first = points.first, let last = points.last else { return points }
+        let xs = points.map(\.x), ys = points.map(\.y)
+        guard let minX = xs.min(), let maxX = xs.max(), let minY = ys.min(), let maxY = ys.max() else { return points }
+        let width = maxX - minX, height = maxY - minY
+        let diag = hypot(width, height)
+        let closeDist = hypot(last.x - first.x, last.y - first.y)
+
+        if points.count >= 12, diag > 20, closeDist < max(24, diag * 0.22) {
+            let cx = (minX + maxX) / 2, cy = (minY + maxY) / 2
+            let rx = width / 2, ry = height / 2
+            let steps = 48
+            return (0...steps).map { i in
+                let angle = CGFloat(i) / CGFloat(steps) * .pi * 2
+                return CGPoint(x: cx + cos(angle) * rx, y: cy + sin(angle) * ry)
+            }
+        }
+
+        let lineLen = hypot(last.x - first.x, last.y - first.y)
+        if lineLen > 24 {
+            let maxDev = points.map { p -> CGFloat in
+                let num = abs((last.y - first.y) * p.x - (last.x - first.x) * p.y + last.x * first.y - last.y * first.x)
+                return num / lineLen
+            }.max() ?? 0
+            if maxDev < 8 {
+                return [first, last]
+            }
+        }
+        return points
     }
 
     private func offsetPolylines(points: [CGPoint], offset: CGFloat) -> ([CGPoint], [CGPoint]) {
