@@ -12,6 +12,7 @@ struct artformTests {
             #expect(!level.motifTitle.isEmpty)
             #expect(!level.description.isEmpty)
             #expect(!level.heritageNote.isEmpty)
+            #expect(level.artisanSteps.count == 3)
             #expect(level.templateImageName == "l\(level.id)")
             #expect((1...5).contains(level.difficulty))
         }
@@ -43,19 +44,30 @@ struct artformTests {
         #expect(engine.hasArtwork)
     }
 
-    @Test @MainActor func canvasEngineSymmetryMirrorsStrokes() {
+    @Test @MainActor func canvasEngineSymmetryModes() {
         var engine = CanvasEngine()
         let size = CGSize(width: 200, height: 200)
         engine.config.symmetryOn = true
         engine.config.stabilizerOn = false
 
-        let polylines = engine.strokePolylines(
-            from: [CGPoint(x: 40, y: 50), CGPoint(x: 60, y: 80)],
-            canvasSize: size
-        )
-        #expect(polylines.count == 2)
-        #expect(polylines[1][0].x == 160)
-        #expect(polylines[1][1].x == 140)
+        engine.config.symmetryMode = .vertical
+        let vert = engine.strokePolylines(from: [CGPoint(x: 40, y: 50), CGPoint(x: 60, y: 80)], canvasSize: size)
+        #expect(vert.count == 2)
+        #expect(vert[1][0].x == 160)
+        #expect(vert[1][1].x == 140)
+
+        engine.config.symmetryMode = .horizontal
+        let horiz = engine.strokePolylines(from: [CGPoint(x: 40, y: 50), CGPoint(x: 60, y: 80)], canvasSize: size)
+        #expect(horiz.count == 2)
+        #expect(horiz[1][0].y == 150)
+
+        engine.config.symmetryMode = .quad
+        let quad = engine.strokePolylines(from: [CGPoint(x: 40, y: 50), CGPoint(x: 60, y: 80)], canvasSize: size)
+        #expect(quad.count == 4)
+
+        engine.config.symmetryMode = .radial8
+        let radial = engine.strokePolylines(from: [CGPoint(x: 40, y: 50), CGPoint(x: 60, y: 80)], canvasSize: size)
+        #expect(radial.count == 8)
     }
 
     @Test @MainActor func canvasEngineCapsUndoStack() {
@@ -76,6 +88,107 @@ struct artformTests {
         #expect(waves != nil && stripes != nil && checks != nil && crosshatch != nil)
         #expect(waves != stripes)
         #expect(checks != crosshatch)
+    }
+
+    @Test func floodFillClosedSquareStaysInsideBoundary() {
+        let size = CGSize(width: 100, height: 100)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = false
+
+        // Draw a closed black square from (25, 25) to (75, 75) on transparent canvas.
+        let boundary = UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+            ctx.cgContext.setStrokeColor(UIColor.black.cgColor)
+            ctx.cgContext.setLineWidth(4)
+            ctx.cgContext.stroke(CGRect(x: 25, y: 25, width: 50, height: 50))
+        }
+
+        let mask = FloodFill.mask(
+            boundary: boundary,
+            templateBoundary: nil,
+            tapPoint: CGPoint(x: 50, y: 50),
+            canvasSize: size,
+            dilationRadius: 2,
+            scale: 1
+        )
+        #expect(mask != nil)
+
+        guard let filled = mask.map({
+            FloodFill.applyFill(mask: $0, fill: .solid, color: .red, size: size, scale: 1)
+        }), let cg = filled.cgImage else {
+            Issue.record("Expected valid filled image")
+            return
+        }
+
+        var pixels = [UInt8](repeating: 0, count: 100 * 100 * 4)
+        let ctx = CGContext(
+            data: &pixels,
+            width: 100,
+            height: 100,
+            bitsPerComponent: 8,
+            bytesPerRow: 100 * 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        )
+        ctx?.draw(cg, in: CGRect(x: 0, y: 0, width: 100, height: 100))
+
+        let centerAlpha = pixels[(50 * 100 + 50) * 4 + 3]
+        let outsideAlpha = pixels[(5 * 100 + 5) * 4 + 3]
+        #expect(centerAlpha > 100)
+        #expect(outsideAlpha == 0)
+    }
+
+    @Test func artworkStoreSaveLoadAndDelete() throws {
+        let store = ArtworkStore()
+        let filename = "unit-test-\(UUID().uuidString).png"
+        defer { store.deleteArtworkPNG(filename: filename) }
+
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let sample = UIGraphicsImageRenderer(size: CGSize(width: 24, height: 24), format: format).image { ctx in
+            UIColor.systemRed.setFill()
+            ctx.fill(CGRect(x: 0, y: 0, width: 24, height: 24))
+        }
+
+        try store.saveArtworkPNG(filename: filename, image: sample)
+        let loaded = try store.loadArtworkPNG(filename: filename)
+        #expect(loaded.size.width == 24)
+        #expect(loaded.size.height == 24)
+
+        store.deleteArtworkPNG(filename: filename)
+        #expect(throws: Error.self) {
+            _ = try store.loadArtworkPNG(filename: filename)
+        }
+    }
+
+    @Test @MainActor func progressStoreUnlockAndCompletion() {
+        let progress = ProgressStore()
+        let db = PersistenceController.shared
+
+        // Snapshot prior state of level 1 & 2 so tests stay clean.
+        let prev1 = db.fetchProgress(levelId: 1)
+        let prev1Completed = prev1?.isCompleted ?? false
+        let prev2 = db.fetchProgress(levelId: 2)
+        let prev2Unlocked = prev2?.isUnlocked ?? false
+        let prev2Completed = prev2?.isCompleted ?? false
+
+        progress.markUnlocked(levelId: 1)
+        #expect(progress.maxUnlockedLevelId() >= 1)
+
+        progress.markCompleted(levelId: 1)
+        #expect(progress.allCompletedIds().contains(1))
+        #expect(db.fetchProgress(levelId: 2)?.isUnlocked == true)
+
+        // Clamping beyond 15 does not crash or exceed level count.
+        progress.markUnlocked(levelId: 99)
+        #expect(db.fetchProgress(levelId: 15)?.isUnlocked == true)
+
+        // Restore previous state for levels 1 and 2.
+        db.upsertProgress(levelId: 1) { $0.isCompleted = prev1Completed }
+        db.upsertProgress(levelId: 2) {
+            $0.isUnlocked = prev2Unlocked
+            $0.isCompleted = prev2Completed
+        }
     }
 
     @Test @MainActor func canvasTransformPinchAndReset() {
