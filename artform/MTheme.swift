@@ -199,11 +199,12 @@ enum MFonts {
     static func make(
         family: AppFontFamily,
         size: CGFloat,
-        weight: Font.Weight
+        weight: Font.Weight,
+        relativeTo textStyle: UIFont.TextStyle = .body
     ) -> Font {
         switch family {
         case .sourceSerif:
-            return MTheme.fraunces(size: size, weight: weight)
+            return MTheme.fraunces(size: size, weight: weight, relativeTo: textStyle)
         case .sfPro:
             return .system(size: size, weight: weight, design: .default)
         }
@@ -232,15 +233,15 @@ struct ParchmentBackground: View {
     }
 }
 
-// Environment key allowing pushed child screens to cleanly hide the floating tab bar.
-private struct TabBarVisibilityKey: EnvironmentKey {
-    static let defaultValue: Binding<Bool> = .constant(false)
+// Reference-counted tab bar hiding so pushing LevelIntroView -> DrawScreen never flickers or un-hides the tab bar.
+private struct TabBarHideTokensKey: EnvironmentKey {
+    static let defaultValue: Binding<Set<UUID>> = .constant([])
 }
 
 extension EnvironmentValues {
-    var hideFloatingTabBar: Binding<Bool> {
-        get { self[TabBarVisibilityKey.self] }
-        set { self[TabBarVisibilityKey.self] = newValue }
+    var tabBarHideTokens: Binding<Set<UUID>> {
+        get { self[TabBarHideTokensKey.self] }
+        set { self[TabBarHideTokensKey.self] = newValue }
     }
 }
 
@@ -252,15 +253,20 @@ extension View {
 
 private struct HideFloatingTabBarModifier: ViewModifier {
     let hidden: Bool
-    @Environment(\.hideFloatingTabBar) private var hideBinding
+    @Environment(\.tabBarHideTokens) private var hideTokens
+    @State private var token = UUID()
 
     func body(content: Content) -> some View {
         content
             .onAppear {
-                if hidden { hideBinding.wrappedValue = true }
+                if hidden {
+                    hideTokens.wrappedValue.insert(token)
+                }
             }
             .onDisappear {
-                if hidden { hideBinding.wrappedValue = false }
+                if hidden {
+                    hideTokens.wrappedValue.remove(token)
+                }
             }
     }
 }
