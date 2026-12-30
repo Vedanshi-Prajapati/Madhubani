@@ -65,7 +65,7 @@ struct GalleryView: View {
     private var headerBar: some View {
         HStack(alignment: .firstTextBaseline) {
             Text("Gallery")
-                .font(MTheme.luminari(size: 32, relativeTo: .largeTitle))
+                .font(MTheme.fraunces(size: 32, weight: .bold, relativeTo: .largeTitle))
                 .foregroundColor(MTheme.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
@@ -95,7 +95,7 @@ struct GalleryView: View {
 
                 VStack(spacing: 12) {
                     Text("Your Canvas is Waiting")
-                        .font(MTheme.luminari(size: 24, relativeTo: .title2))
+                        .font(MTheme.fraunces(size: 24, weight: .semibold, relativeTo: .title2))
                         .tracking(-0.4)
                         .foregroundColor(MTheme.textPrimary)
                         .multilineTextAlignment(.center)
@@ -174,7 +174,7 @@ private struct GalleryRowCard: View {
     private var textStack: some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(art.title)
-                .font(MTheme.luminari(size: 19, relativeTo: .headline))
+                .font(MTheme.fraunces(size: 19, weight: .semibold, relativeTo: .headline))
                 .foregroundColor(MTheme.textPrimary)
                 .lineLimit(2)
 
@@ -240,7 +240,7 @@ struct ArtworkDetailView: View {
 
                         VStack(spacing: 6) {
                             Text(art.title)
-                                .font(MTheme.luminari(size: 26, relativeTo: .title2))
+                                .font(MTheme.fraunces(size: 26, weight: .bold, relativeTo: .title2))
                                 .foregroundColor(MTheme.textPrimary)
                                 .multilineTextAlignment(.center)
 

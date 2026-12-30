@@ -11,5 +11,4 @@ Implemented in `artform/MTheme.swift`:
 - **Artwork Canvas (fixed):** `#FBFCF8` in both Light and Dark modes so pigments look identical.
 
 ## Typography
-- Display headings: `Luminari` (`MTheme.luminari(size:relativeTo:maxScale:)`)
-- Body / UI / metadata: `Fraunces` variable font (`SOFT=0, WONK=1`, `MTheme.fraunces(size:weight:italic:relativeTo:maxScale:)`) with Dynamic Type scaling via `UIFontMetrics`.
+- Headings, body, UI, and metadata: `Fraunces` variable font (`SOFT=0, WONK=1`, `MTheme.fraunces(size:weight:italic:relativeTo:maxScale:)`) with Dynamic Type scaling via `UIFontMetrics`.

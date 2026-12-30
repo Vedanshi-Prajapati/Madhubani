@@ -106,15 +106,6 @@ enum MTheme {
         UIFont.familyNames.first { $0.localizedCaseInsensitiveContains("fraunces") }
     }()
 
-    static func luminari(size: CGFloat, relativeTo textStyle: UIFont.TextStyle = .title2, maxScale: CGFloat? = nil) -> Font {
-        let fontName = UIFont(name: "Luminari-Regular", size: size) != nil ? "Luminari-Regular" : "Luminari"
-        if let maxScale {
-            let scaledSize = min(UIFontMetrics(forTextStyle: textStyle).scaledValue(for: size), size * maxScale)
-            return .custom(fontName, fixedSize: scaledSize)
-        }
-        return .custom(fontName, size: size, relativeTo: textStyle.swiftUIStyle)
-    }
-
     static func fraunces(
         size: CGFloat,
         weight: Font.Weight = .regular,

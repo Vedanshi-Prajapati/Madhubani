@@ -220,10 +220,10 @@ struct OnboardingView: View {
 
                         VStack(spacing: 6) {
                             Text("Welcome to")
-                                .font(MTheme.luminari(size: 34, relativeTo: .largeTitle))
+                                .font(MTheme.fraunces(size: 34, weight: .bold, relativeTo: .largeTitle))
                                 .foregroundColor(MTheme.textPrimary)
                             Text("Madhubani")
-                                .font(MTheme.luminari(size: 36, relativeTo: .largeTitle))
+                                .font(MTheme.fraunces(size: 36, weight: .bold, relativeTo: .largeTitle))
                                 .tracking(-0.5)
                                 .foregroundColor(MTheme.accent)
                         }

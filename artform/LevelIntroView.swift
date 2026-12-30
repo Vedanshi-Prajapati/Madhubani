@@ -116,7 +116,7 @@ struct LevelIntroView: View {
     private var titleSection: some View {
         VStack(spacing: 8) {
             Text(level.motifTitle)
-                .font(MTheme.luminari(size: 24, relativeTo: .title2))
+                .font(MTheme.fraunces(size: 24, weight: .bold, relativeTo: .title2))
                 .foregroundColor(MTheme.textPrimary)
                 .multilineTextAlignment(.center)
             Text(level.description)
@@ -155,7 +155,7 @@ struct LevelIntroView: View {
                 ForEach(Array(level.artisanSteps.enumerated()), id: \.offset) { idx, step in
                     VStack(alignment: .leading, spacing: 4) {
                         Text("\(idx + 1)")
-                            .font(MTheme.luminari(size: 13, relativeTo: .caption1))
+                            .font(MTheme.fraunces(size: 13, weight: .semibold, relativeTo: .caption1))
                             .foregroundColor(MTheme.accent)
                             .frame(width: 22, height: 22)
                             .background(Circle().fill(MTheme.selectedFill))

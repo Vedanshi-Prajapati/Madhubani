@@ -199,7 +199,7 @@ struct FreeDrawView: View {
     private var headerBar: some View {
         HStack(spacing: 10) {
             Text("Create")
-                .font(MTheme.luminari(size: 32, relativeTo: .largeTitle))
+                .font(MTheme.fraunces(size: 32, weight: .bold, relativeTo: .largeTitle))
                 .foregroundColor(MTheme.textPrimary)
 
             Spacer()

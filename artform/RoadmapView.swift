@@ -77,7 +77,7 @@ struct RoadmapView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center) {
                 Text("Journey")
-                    .font(MTheme.luminari(size: 32, relativeTo: .largeTitle))
+                    .font(MTheme.fraunces(size: 32, weight: .bold, relativeTo: .largeTitle))
                     .foregroundColor(MTheme.textPrimary)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
@@ -87,13 +87,13 @@ struct RoadmapView: View {
 
             HStack {
                 Text("PROGRESS")
-                    .font(MTheme.luminari(size: 14, relativeTo: .caption1))
+                    .font(MTheme.fraunces(size: 14, weight: .semibold, relativeTo: .caption1))
                     .tracking(1.12)
                     .foregroundColor(MTheme.textSubtle)
                 Spacer()
                 let progressRatio = Double(app.completedLevels.count) / Double(max(1, totalLevels))
                 Text(progressRatio, format: .percent.precision(.fractionLength(0)))
-                    .font(MTheme.luminari(size: 16, relativeTo: .caption1))
+                    .font(MTheme.fraunces(size: 16, weight: .semibold, relativeTo: .caption1))
                     .tracking(1.28)
                     .foregroundColor(MTheme.textSubtle)
             }
@@ -259,7 +259,7 @@ struct JourneyNode: View {
                         .opacity(isUnlocked ? 1.0 : 0.72)
 
                     Text("\(level.id)")
-                        .font(MTheme.luminari(size: 32, relativeTo: .title1))
+                        .font(MTheme.fraunces(size: 32, weight: .semibold, relativeTo: .title1))
                         .lineLimit(1)
                         .minimumScaleFactor(0.65)
                         .foregroundColor(isUnlocked ? Color.black : Color(hex: "#5F5A52"))

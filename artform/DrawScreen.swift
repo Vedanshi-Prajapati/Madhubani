@@ -290,7 +290,7 @@ struct DrawScreen: View {
                             .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(MTheme.surfaceFrame, lineWidth: 6))
                     )
                 Text(LevelData.level(levelId).motifTitle)
-                    .font(MTheme.luminari(size: 22, relativeTo: .title3))
+                    .font(MTheme.fraunces(size: 22, weight: .bold, relativeTo: .title3))
                     .foregroundColor(Color(hex: "#F0D9A8"))
                 Button { dismissTemplateOverlay() } label: {
                     Image(systemName: "xmark")
@@ -569,13 +569,13 @@ struct LevelCompleteSheet: View {
                     Spacer(minLength: 16)
 
                     Text("Completed")
-                        .font(MTheme.luminari(size: 36, relativeTo: .largeTitle))
+                        .font(MTheme.fraunces(size: 36, weight: .bold, relativeTo: .largeTitle))
                         .foregroundColor(MTheme.accent)
                         .accessibilityAddTraits(.isHeader)
 
                     VStack(spacing: 6) {
                         Text("Level \(levelId)")
-                            .font(MTheme.luminari(size: 22, relativeTo: .title2))
+                            .font(MTheme.fraunces(size: 22, weight: .semibold, relativeTo: .title2))
                             .foregroundColor(MTheme.textSecondary)
                         Text(LevelData.level(levelId).motifTitle)
                             .font(MTheme.fraunces(size: 20, relativeTo: .title3))
