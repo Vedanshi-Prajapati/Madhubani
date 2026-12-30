@@ -211,7 +211,9 @@ struct FreeDrawView: View {
                 saveDrawing()
             } label: {
                 Text("Save")
-                    .font(MTheme.fraunces(size: 15, weight: .semibold, relativeTo: .headline, maxScale: 1.35))
+                    .font(MTheme.fraunces(size: 15, weight: .semibold, relativeTo: .headline))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                     .foregroundColor(MTheme.onAccent)
                     .padding(.horizontal, 18)
                     .frame(minHeight: 44)

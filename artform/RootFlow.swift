@@ -141,8 +141,9 @@ struct RootTabs: View {
                                 Image(systemName: isSelected ? tabs[index].selectedIcon : tabs[index].icon)
                                     .font(.system(size: 16, weight: isSelected ? .semibold : .regular))
                                 Text(tabs[index].title)
-                                    .font(MTheme.fraunces(size: 11, weight: isSelected ? .semibold : .regular, relativeTo: .caption2, maxScale: 1.35))
+                                    .font(MTheme.fraunces(size: 11, weight: isSelected ? .semibold : .regular, relativeTo: .caption2))
                                     .lineLimit(1)
+                                    .minimumScaleFactor(0.75)
                             }
                             .foregroundColor(isSelected ? MTheme.accent : MTheme.textSecondary)
                             .frame(maxWidth: .infinity)

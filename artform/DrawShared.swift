@@ -42,7 +42,9 @@ struct DrawTabButton: View {
                 Image(systemName: tab.icon)
                     .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
                 Text(tab.label)
-                    .font(MTheme.fraunces(size: 14, weight: isSelected ? .semibold : .medium, relativeTo: .subheadline, maxScale: 1.4))
+                    .font(MTheme.fraunces(size: 14, weight: isSelected ? .semibold : .medium, relativeTo: .subheadline))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
             .foregroundColor(isSelected ? MTheme.accent : MTheme.textSubtle)
             .frame(maxWidth: .infinity)
@@ -142,7 +144,9 @@ struct ZoomHUD: View {
                 zoomScale = 1.0
             } label: {
                 Text(String(format: "%.1f×", transform.scale))
-                    .font(MTheme.fraunces(size: 15, weight: .semibold, relativeTo: .subheadline, maxScale: 1.35))
+                    .font(MTheme.fraunces(size: 15, weight: .semibold, relativeTo: .subheadline))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                     .monospacedDigit()
                     .foregroundColor(MTheme.ink)
                     .frame(minWidth: 46, minHeight: 44)

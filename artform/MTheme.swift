@@ -106,13 +106,13 @@ enum MTheme {
         UIFont.familyNames.first { $0.localizedCaseInsensitiveContains("fraunces") }
     }()
 
-    static func luminari(size: CGFloat, relativeTo textStyle: UIFont.TextStyle = .title2, maxScale: CGFloat = 1.9) -> Font {
-        let metrics = UIFontMetrics(forTextStyle: textStyle)
-        let scaledSize = min(metrics.scaledValue(for: size), size * maxScale)
-        if UIFont(name: "Luminari-Regular", size: scaledSize) != nil {
-            return .custom("Luminari-Regular", fixedSize: scaledSize)
+    static func luminari(size: CGFloat, relativeTo textStyle: UIFont.TextStyle = .title2, maxScale: CGFloat? = nil) -> Font {
+        let fontName = UIFont(name: "Luminari-Regular", size: size) != nil ? "Luminari-Regular" : "Luminari"
+        if let maxScale {
+            let scaledSize = min(UIFontMetrics(forTextStyle: textStyle).scaledValue(for: size), size * maxScale)
+            return .custom(fontName, fixedSize: scaledSize)
         }
-        return .custom("Luminari", fixedSize: scaledSize)
+        return .custom(fontName, size: size, relativeTo: textStyle.swiftUIStyle)
     }
 
     static func fraunces(
@@ -120,7 +120,7 @@ enum MTheme {
         weight: Font.Weight = .regular,
         italic: Bool = false,
         relativeTo textStyle: UIFont.TextStyle = .body,
-        maxScale: CGFloat = 2.0
+        maxScale: CGFloat? = nil
     ) -> Font {
         let wght: Double = {
             switch weight {
@@ -135,8 +135,6 @@ enum MTheme {
            let baseName = UIFont.fontNames(forFamilyName: family).first(where: {
                italic ? $0.localizedCaseInsensitiveContains("italic") : !$0.localizedCaseInsensitiveContains("italic")
            }) ?? UIFont.fontNames(forFamilyName: family).first {
-            let metrics = UIFontMetrics(forTextStyle: textStyle)
-            let scaledSize = min(metrics.scaledValue(for: size), size * maxScale)
             // OpenType variation axes matching established identity: SOFT = 0, WONK = 1, wght = requested weight
             let desc = UIFontDescriptor(fontAttributes: [
                 .name: baseName,
@@ -146,13 +144,34 @@ enum MTheme {
                     0x574F4E4B: 1.0
                 ]
             ])
-            return Font(UIFont(descriptor: desc, size: scaledSize))
+            let baseFont = UIFont(descriptor: desc, size: size)
+            let metrics = UIFontMetrics(forTextStyle: textStyle)
+            let scaledFont = maxScale.map { metrics.scaledFont(for: baseFont, maximumPointSize: size * $0) } ?? metrics.scaledFont(for: baseFont)
+            return Font(scaledFont)
         }
-        return .system(size: size, weight: weight, design: .serif)
+        return .system(textStyle.swiftUIStyle, design: .serif, weight: weight)
     }
 
-    static let heading: Font = MFonts.make(family: .sourceSerif, size: 22, weight: .semibold)
-    static let body: Font = MFonts.make(family: .sfPro, size: 15, weight: .regular)
+    static let heading: Font = MFonts.make(family: .sourceSerif, size: 22, weight: .semibold, relativeTo: .title2)
+    static let body: Font = MFonts.make(family: .sfPro, size: 15, weight: .regular, relativeTo: .body)
+}
+
+private extension UIFont.TextStyle {
+    var swiftUIStyle: Font.TextStyle {
+        switch self {
+        case .largeTitle:  return .largeTitle
+        case .title1:      return .title
+        case .title2:      return .title2
+        case .title3:      return .title3
+        case .headline:    return .headline
+        case .subheadline: return .subheadline
+        case .callout:     return .callout
+        case .footnote:    return .footnote
+        case .caption1:    return .caption
+        case .caption2:    return .caption2
+        default:           return .body
+        }
+    }
 }
 
 /// Unified primary call-to-action button style: clean terracotta fill without heavy dark borders.
@@ -161,7 +180,7 @@ struct PrimaryCTAButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(MTheme.fraunces(size: 15, weight: .semibold, relativeTo: .headline, maxScale: 1.4))
+            .font(MTheme.fraunces(size: 15, weight: .semibold, relativeTo: .headline))
             .tracking(0.8)
             .foregroundColor(MTheme.onAccent)
             .frame(maxWidth: maxWidth)
@@ -183,7 +202,7 @@ struct PrimaryCTALabel<Content: View>: View {
 
     var body: some View {
         content()
-            .font(MTheme.fraunces(size: 15, weight: .semibold, relativeTo: .headline, maxScale: 1.4))
+            .font(MTheme.fraunces(size: 15, weight: .semibold, relativeTo: .headline))
             .tracking(0.8)
             .foregroundColor(MTheme.onAccent)
             .frame(maxWidth: maxWidth)

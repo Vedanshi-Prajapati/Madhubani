@@ -257,7 +257,9 @@ struct JourneyNode: View {
                         .opacity(isUnlocked ? 1.0 : 0.72)
 
                     Text("\(level.id)")
-                        .font(MTheme.luminari(size: 32, relativeTo: .title1, maxScale: 1.3))
+                        .font(MTheme.luminari(size: 32, relativeTo: .title1))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.65)
                         .foregroundColor(isUnlocked ? Color.black : Color(hex: "#5F5A52"))
 
                     if isUnlocked && isCompleted {
@@ -291,7 +293,9 @@ struct JourneyNode: View {
                     onStart()
                 } label: {
                     Text("Start")
-                        .font(MTheme.fraunces(size: 16, relativeTo: .subheadline, maxScale: 1.3))
+                        .font(MTheme.fraunces(size: 16, relativeTo: .subheadline))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                         .tracking(0.5)
                         .foregroundColor(Color(hex: "#F9F6F0"))
                         .frame(width: 84, height: 38)

@@ -504,8 +504,9 @@ private struct ThemeChip: View {
     var body: some View {
         Button(action: onTap) {
             Text(theme.label)
-                .font(MTheme.fraunces(size: 12, weight: isSelected ? .semibold : .regular, relativeTo: .caption1, maxScale: 1.3))
+                .font(MTheme.fraunces(size: 12, weight: isSelected ? .semibold : .regular, relativeTo: .caption1))
                 .lineLimit(1)
+                .minimumScaleFactor(0.75)
                 .foregroundColor(isSelected ? MTheme.accent : MTheme.textSecondary)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
